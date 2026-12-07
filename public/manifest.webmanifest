@@ -1,0 +1,31 @@
+{
+  "name": "Hadirin HRIS — Absensi Shift, Cuti & Penggajian",
+  "short_name": "Hadirin",
+  "description": "Sistem informasi HRIS manufaktur untuk absensi shift lintas hari, pengajuan cuti, penggajian PPh 21, dan laporan unit.",
+  "start_url": "/dashboard",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#ffffff",
+  "theme_color": "#58cc02",
+  "lang": "id",
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

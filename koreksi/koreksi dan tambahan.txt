@@ -1,0 +1,11 @@
+CRUD SIFT kerja oleh hr
+buat laporan ekport ke excel
+
+untuk sistem sift kerja supaya hr admin tidak membuat jadwal secara manual tiap hari, buat sistem terjadwal yang suda hdi seting oleh hr admin , misal untuk karyawan 1 itu di seting jadwal nya sift pagi , hari senin sampai jumat, jadi hitungan nya itu setiap pekan 5 hari kerja, dan bisa sampai 7 hari kerja berbeda sift, pada tampilan karyawan akan masuk di dashboard mereka jadwal sift selama sepekan yang sudah di setiing tadi, sehingga karyawan tau jadwalnya setiap hari kapan harus masuk
+
+berikan pada data karyawan tanggal awal menjadi karyawan, sehinnga hr tau berapa lam akaryawan ini sudah bekerja bersama mereka di perusahaan ini. 
+
+buatkan hr supaya bisa kirim slip gaji via email ke setiap karyawan setiap gaji, gaji di kirim via tf bank kecuali bonus khusus di luar catatan gaji,
+
+
+riwayat jadwal absensi, di buat supaya jadwal yang mendekati hari itu di buat paling atas

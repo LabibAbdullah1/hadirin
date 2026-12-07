@@ -1,0 +1,47 @@
+@import 'tailwindcss';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+@source '../views/**/*.blade.php';
+
+@theme {
+    --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+    --color-brand-green: #58cc02;
+    --color-brand-green-dark: #46a302;
+    --color-brand-blue: #1cb0f6;
+    --color-brand-blue-dark: #0284c7;
+    --color-brand-yellow: #ffc800;
+    --color-brand-yellow-dark: #d9a300;
+    --color-brand-red: #ff4b4b;
+    --color-brand-red-dark: #dc2626;
+
+    --color-ink: #3c3c3c;
+    --color-ink-secondary: #525252;
+    --color-ink-muted: #777777;
+    --color-surface: #ffffff;
+    --color-surface-subtle: #f7f7f7;
+    --color-border: #e5e5e5;
+}
+
+@layer base {
+    html {
+        color-scheme: light;
+        color: #3c3c3c;
+        background-color: #ffffff;
+        -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+        font-family: var(--font-sans);
+        font-size: 14px;
+        line-height: 1.5;
+        color: #3c3c3c;
+        background-color: #ffffff;
+    }
+
+    .tabular-nums {
+        font-variant-numeric: tabular-nums;
+    }
+}
