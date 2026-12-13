@@ -36,45 +36,84 @@
             </x-card>
         </div>
     @else
+        <script src="{{ asset('vendor/html5-qrcode/html5-qrcode.min.js') }}"></script>
+
         <div class="w-full max-w-4xl space-y-6"
              x-data="{
                  mode: 'MASUK',
                  manualToken: '',
                  busy: false,
                  cameraActive: false,
+                 cameras: [],
+                 selectedCameraId: '',
                  scanner: null,
                  lastResult: null,
                  recentScans: [],
+                 serverMs: {{ now()->timestamp * 1000 }},
                  serverClock: '',
                  init() {
-                     const tick = () => {
-                         const now = new Date();
-                         this.serverClock = now.toLocaleTimeString('id-ID', { hour12: false });
+                     const renderClock = () => {
+                         const d = new Date(this.serverMs);
+                         this.serverClock = d.toLocaleTimeString('id-ID', { hour12: false, timeZone: 'Asia/Jakarta' }) + ' WIB';
+                         this.serverMs += 1000;
                      };
-                     tick();
-                     setInterval(tick, 1000);
+                     renderClock();
+                     setInterval(renderClock, 1000);
+                     this.$nextTick(() => this.$refs.tokenInput?.focus());
                  },
                  async startCamera() {
-                     if (this.cameraActive || typeof Html5Qrcode === 'undefined') return;
+                     if (this.cameraActive) return;
+                     if (typeof Html5Qrcode === 'undefined') {
+                         this.lastResult = { ok: false, message: 'Library pemindai QR belum termuat. Gunakan Scanner USB atau input NIK / ID Karyawan di bawah.' };
+                         return;
+                     }
+                     if (!window.isSecureContext) {
+                         this.lastResult = { ok: false, message: 'Kamera browser membutuhkan HTTPS atau localhost. Gunakan Scanner USB atau input NIK / ID Karyawan di bawah.' };
+                         return;
+                     }
                      try {
-                         this.scanner = new Html5Qrcode('qr-reader');
+                         if (this.cameras.length === 0) {
+                             this.cameras = await Html5Qrcode.getCameras();
+                         }
+                         if (!this.cameras || this.cameras.length === 0) {
+                             this.lastResult = { ok: false, message: 'Tidak ada kamera yang terdeteksi di perangkat ini. Gunakan Scanner USB atau input NIK / ID Karyawan.' };
+                             return;
+                         }
+                         if (!this.selectedCameraId) {
+                             const backCam = this.cameras.find(c => /back|rear|environment/i.test(c.label));
+                             this.selectedCameraId = (backCam || this.cameras[0]).id;
+                         }
+                         const formats = typeof Html5QrcodeSupportedFormats !== 'undefined'
+                             ? [Html5QrcodeSupportedFormats.QR_CODE]
+                             : undefined;
+                         this.scanner = new Html5Qrcode('qr-reader', formats ? { formatsToSupport: formats, verbose: false } : false);
                          await this.scanner.start(
-                             { facingMode: 'environment' },
-                             { fps: 10, qrbox: { width: 220, height: 220 } },
+                             this.selectedCameraId,
+                             {
+                                 fps: 10,
+                                 qrbox: (viewfinderWidth, viewfinderHeight) => {
+                                     const edge = Math.max(160, Math.floor(Math.min(viewfinderWidth, viewfinderHeight) * 0.7));
+                                     return { width: edge, height: edge };
+                                 },
+                             },
                              (decodedText) => {
                                  if (!this.busy) {
                                      this.submitScan(decodedText);
                                  }
-                             }
+                             },
+                             () => {}
                          );
                          this.cameraActive = true;
+                         this.lastResult = null;
                      } catch (e) {
-                         this.lastResult = { ok: false, message: 'Kamera tidak tersedia atau izin ditolak. Gunakan input scanner USB di bawah.' };
+                         this.lastResult = { ok: false, message: 'Gagal mengakses kamera (' + (e?.message || e) + '). Pastikan izin kamera diberikan atau gunakan Scanner USB / input NIK.' };
                      }
                  },
                  async stopCamera() {
                      if (this.scanner && this.cameraActive) {
                          await this.scanner.stop();
+                         await this.scanner.clear();
+                         this.scanner = null;
                          this.cameraActive = false;
                      }
                  },
@@ -102,19 +141,20 @@
                      } catch (err) {
                          this.lastResult = { ok: false, message: 'Gagal terhubung ke server absensi.' };
                      } finally {
-                         setTimeout(() => { this.busy = false; }, 1200);
+                         setTimeout(() => {
+                             this.busy = false;
+                             this.$refs.tokenInput?.focus();
+                         }, 800);
                      }
                  }
              }">
-
-            <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 
             <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div class="flex items-center gap-3">
                     <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] border-b-[3px] border-[#46a302] bg-[#58cc02] text-sm font-bold text-[#1f3b00]">H</span>
                     <div>
                         <h1 class="text-lg font-bold text-[#3c3c3c]">Kiosk QR Pos Pabrik (Terisolasi)</h1>
-                        <p class="text-xs text-[#777777]">Jam scan dicatat otomatis oleh server. Tanpa akses ke menu HR atau penggajian.</p>
+                        <p class="text-xs text-[#777777]">Jam scan dicatat otomatis oleh server (WIB). Tanpa akses ke menu HR atau penggajian.</p>
                     </div>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
@@ -151,9 +191,16 @@
 
             <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
                 <x-card>
-                    <div class="mb-3 flex items-center justify-between">
+                    <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
                         <h3 class="text-sm font-bold text-[#3c3c3c]">Pemindai Kamera</h3>
-                        <div class="flex gap-2">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <template x-if="cameras.length > 1 && !cameraActive">
+                                <select x-model="selectedCameraId" class="min-h-[38px] max-w-[160px] rounded-[8px] border-2 border-[#e5e5e5] bg-white px-2 text-xs">
+                                    <template x-for="cam in cameras" :key="cam.id">
+                                        <option :value="cam.id" x-text="cam.label || 'Kamera'"></option>
+                                    </template>
+                                </select>
+                            </template>
                             <button type="button" x-show="!cameraActive" @click="startCamera()"
                                     class="min-h-[38px] rounded-[8px] border-b-2 border-[#46a302] bg-[#58cc02] px-3 text-xs font-semibold text-[#1f3b00]">
                                 Aktifkan kamera
@@ -167,14 +214,16 @@
 
                     <div id="qr-reader" class="min-h-[240px] w-full overflow-hidden rounded-[12px] border-2 border-dashed border-[#e5e5e5] bg-[#f7f7f7]"></div>
 
-                    <form @submit.prevent="submitScan(manualToken)" class="mt-4 space-y-2">
-                        <label class="block text-xs font-semibold text-[#525252]">Atau tempelkan token QR / Scanner USB (otomatis Enter)</label>
-                        <div class="flex gap-2">
-                            <input type="text" x-model="manualToken" placeholder="HRIS-QR|11|EMP-2026-0011|..."
-                                   class="min-h-[44px] flex-1 rounded-[10px] border-2 border-[#e5e5e5] px-3 text-xs font-mono">
-                            <x-button type="submit" variant="yellow">Proses</x-button>
-                        </div>
-                    </form>
+                    <form @submit.prevent="submitScan(manualToken)" class="mt-4 space-y-1.5 border-t border-[#e5e5e5] pt-4">
+                            <label class="block text-xs font-semibold text-[#525252]">Input cepat NIK / ID Karyawan (atau Scanner USB)</label>
+                            <div class="flex gap-2">
+                                <input x-ref="tokenInput" type="text" x-model="manualToken" placeholder="Contoh: EMP20260011 atau 11"
+                                       class="min-h-[44px] flex-1 rounded-[10px] border-2 border-[#e5e5e5] px-3 text-sm font-mono">
+                                <x-button type="submit" variant="yellow" x-bind:disabled="busy">
+                                    <span x-text="busy ? 'Proses...' : 'Proses'"></span>
+                                </x-button>
+                            </div>
+                        </form>
                 </x-card>
 
                 <x-card>

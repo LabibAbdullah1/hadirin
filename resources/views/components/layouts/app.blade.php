@@ -8,15 +8,16 @@
             'label' => 'Ringkasan',
             'items' => [
                 ['label' => 'Dashboard', 'route' => 'dashboard', 'pattern' => 'dashboard', 'icon' => 'home', 'roles' => ['HR_ADMIN', 'MANAJER_UNIT', 'KARYAWAN']],
+                ['label' => 'Panduan Sistem HR', 'route' => 'panduan.hr', 'pattern' => 'panduan.hr', 'icon' => 'file', 'roles' => ['HR_ADMIN', 'MANAJER_UNIT']],
             ],
         ],
         [
             'label' => 'Operasional',
             'items' => [
-                ['label' => 'Terminal Absensi', 'route' => 'absensi.index', 'pattern' => 'absensi.index', 'icon' => 'clock', 'roles' => ['HR_ADMIN', 'KARYAWAN']],
+                ['label' => 'Terminal Absensi', 'route' => 'absensi.index', 'pattern' => 'absensi.index', 'icon' => 'clock', 'roles' => ['HR_ADMIN', 'MANAJER_UNIT', 'KARYAWAN']],
                 ['label' => 'Kiosk QR Pabrik', 'route' => 'kiosk.index', 'pattern' => 'kiosk.*', 'icon' => 'clock', 'roles' => ['HR_ADMIN']],
-                ['label' => 'Pengajuan Cuti', 'route' => 'cuti.index', 'pattern' => 'cuti.*', 'icon' => 'calendar', 'roles' => ['HR_ADMIN', 'KARYAWAN']],
-                ['label' => 'Payroll & Slip Gaji', 'route' => 'payroll.index', 'pattern' => 'payroll.*', 'icon' => 'wallet', 'roles' => ['HR_ADMIN', 'KARYAWAN']],
+                ['label' => 'Pengajuan Cuti', 'route' => 'cuti.index', 'pattern' => 'cuti.*', 'icon' => 'calendar', 'roles' => ['HR_ADMIN', 'MANAJER_UNIT', 'KARYAWAN']],
+                ['label' => 'Payroll & Slip Gaji', 'route' => 'payroll.index', 'pattern' => 'payroll.*', 'icon' => 'wallet', 'roles' => ['HR_ADMIN', 'MANAJER_UNIT', 'KARYAWAN']],
             ],
         ],
         [
@@ -61,10 +62,10 @@
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="min-h-screen bg-[#f7f7f7] text-[#3c3c3c]" x-data="{ mobileMenuOpen: false }">
+<body class="min-h-screen bg-[#f7f7f7] text-[#3c3c3c] print:bg-white" x-data="{ mobileMenuOpen: false }">
     <div class="flex min-h-screen">
         <!-- Desktop Sidebar -->
-        <aside class="hidden lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-[260px] lg:shrink-0 lg:flex-col lg:border-r-2 lg:border-[#e5e5e5] lg:bg-white">
+        <aside class="hidden print:hidden lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-[260px] lg:shrink-0 lg:flex-col lg:border-r-2 lg:border-[#e5e5e5] lg:bg-white">
             <div class="flex h-16 shrink-0 items-center gap-3 border-b-2 border-[#e5e5e5] px-4">
                 <span class="flex h-8 w-8 items-center justify-center rounded-[10px] border-b-[3px] border-[#46a302] bg-[#58cc02] text-sm font-bold text-[#1f3b00]">H</span>
                 <div class="min-w-0">
@@ -117,7 +118,7 @@
 
         <!-- Main Column -->
         <div class="flex min-w-0 flex-1 flex-col">
-            <header class="sticky top-0 z-20 flex h-14 items-center justify-between border-b-2 border-[#e5e5e5] bg-white px-4 sm:h-16 sm:px-6">
+            <header class="sticky top-0 z-20 flex h-14 items-center justify-between border-b-2 border-[#e5e5e5] bg-white px-4 print:hidden sm:h-16 sm:px-6">
                 <div class="flex min-w-0 items-center gap-3">
                     <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] border-b-2 border-[#46a302] bg-[#58cc02] text-xs font-bold text-[#1f3b00] lg:hidden">H</span>
                     <h1 class="truncate text-base font-bold text-[#3c3c3c] sm:text-lg">{{ $title }}</h1>
@@ -141,7 +142,7 @@
                 </div>
             </header>
 
-            <main class="mx-auto w-full max-w-[1440px] min-w-0 flex-1 px-4 py-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] sm:px-6 sm:py-6 lg:pb-8">
+            <main class="mx-auto w-full max-w-[1440px] min-w-0 flex-1 px-4 py-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] print:p-0 sm:px-6 sm:py-6 lg:pb-8">
                 <x-alert />
                 {{ $slot }}
             </main>
@@ -149,7 +150,7 @@
     </div>
 
     <!-- Mobile Bottom Bar -->
-    <nav class="fixed inset-x-0 bottom-0 z-30 flex items-center justify-around border-t-2 border-[#e5e5e5] bg-white px-2 pt-1.5 pb-[calc(0.375rem+env(safe-area-inset-bottom))] lg:hidden" aria-label="Navigasi cepat">
+    <nav class="fixed inset-x-0 bottom-0 z-30 flex items-center justify-around border-t-2 border-[#e5e5e5] bg-white px-2 pt-1.5 pb-[calc(0.375rem+env(safe-area-inset-bottom))] print:hidden lg:hidden" aria-label="Navigasi cepat">
         @foreach ($bottomNav as $item)
             @php $active = request()->routeIs($item['pattern']); @endphp
             <a href="{{ route($item['route']) }}" class="flex min-h-[44px] min-w-[64px] flex-col items-center justify-center gap-0.5 rounded-[10px] px-2 py-1 text-[11px] font-semibold {{ $active ? 'text-[#0369a1]' : 'text-[#525252]' }}">

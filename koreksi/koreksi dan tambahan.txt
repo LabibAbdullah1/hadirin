@@ -9,3 +9,15 @@ buatkan hr supaya bisa kirim slip gaji via email ke setiap karyawan setiap gaji,
 
 
 riwayat jadwal absensi, di buat supaya jadwal yang mendekati hari itu di buat paling atas
+
+
+new 10/12/26
+
+ukuran kamera ketika berada di rentang antara device pc - tablet - hp ada bug ukuran kamera
+
+untuk menambah ux saat user melakukan scen buat efek suara tiit untuk menandakan berhasil absen dan absen pulang.
+
+untuk tampilan di admin buat berapa petugas yang masuk pada hari itu, dan berapa yang absen, berapa yang sakit, berapa yang izin. dan berapa yang hadir sesuai jadwal sift masing-masing jadi admin hr tau di sift pagi berapa yang akan hadir.
+
+untuk ijin sakit berikan upload bukti sakit berupa surat sakit, misal untuk sakit lebih dari 1 hari wajib melampirkan surat sakit, supaya jatah cuti tidak terpotong.
+

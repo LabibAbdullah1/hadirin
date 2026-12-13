@@ -36,8 +36,8 @@ class AbsensiController extends Controller
             ->paginate(12)
             ->withQueryString();
 
-        $karyawanAktif = $user->isKaryawan() ? $karyawans->first() : null;
-        $qrSvg = $karyawanAktif ? QrBadgeService::svgDataUri($karyawanAktif) : null;
+        $karyawanAktif = ! $user->isHrAdmin() ? $karyawans->first() : null;
+        $qrSvg = $karyawanAktif ? QrBadgeService::pngDataUri($karyawanAktif) : null;
 
         return view('operasional.absensi.index', compact('user', 'karyawans', 'karyawanId', 'jadwals', 'karyawanAktif', 'qrSvg'));
     }
@@ -179,7 +179,7 @@ class AbsensiController extends Controller
     public function badge(Karyawan $karyawan): View
     {
         $karyawan->load(['unit', 'jabatan']);
-        $qrSvg = QrBadgeService::svgDataUri($karyawan);
+        $qrSvg = QrBadgeService::pngDataUri($karyawan);
         $qrToken = QrBadgeService::tokenFor($karyawan);
 
         return view('operasional.absensi.kartu-qr', compact('karyawan', 'qrSvg', 'qrToken'));
@@ -188,7 +188,7 @@ class AbsensiController extends Controller
     public function myBadge(Request $request): View
     {
         $karyawan = Karyawan::with(['unit', 'jabatan'])->findOrFail($request->user()->karyawan_id);
-        $qrSvg = QrBadgeService::svgDataUri($karyawan);
+        $qrSvg = QrBadgeService::pngDataUri($karyawan);
         $qrToken = QrBadgeService::tokenFor($karyawan);
 
         return view('operasional.absensi.kartu-qr', compact('karyawan', 'qrSvg', 'qrToken'));

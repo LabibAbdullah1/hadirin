@@ -1,0 +1,88 @@
+================================================================================
+CATATAN RENCANA PENGEMBANGAN FUNGSI KEDUA: AKUN MANAJER UNIT (PER-UNIT)
+Aplikasi : Hadirin HRIS
+Tujuan   : Acuan apabila perusahaan suatu saat ingin membatasi laporan
+           dan/atau memberi wewenang persetujuan cuti khusus pada unit
+           yang dipimpin oleh masing-masing Manajer Unit.
+================================================================================
+
+1. KONDISI SAAT INI (FUNGSI PERTAMA - SUDAH AKTIF)
+--------------------------------------------------------------------------------
+Saat ini akun dengan peran MANAJER_UNIT memiliki hak akses sebagai berikut:
+- Pemantauan (Read-Only):
+  * Dashboard ringkasan unit
+  * 4 halaman Laporan (Rekap Gaji Unit, Peringkat Disiplin, Persentase Hadir,
+    dan Tren Gaji Bersih) -> menampilkan data semua unit.
+  * Panduan Sistem HR
+- Hak Pribadi Karyawan (Self-Service):
+  * Terminal Absensi & Kartu ID QR pribadi
+  * Pengajuan Cuti pribadi
+  * Payroll & Slip Gaji pribadi (hanya melihat/mengunduh slip miliknya sendiri)
+- Batasan Keamanan:
+  * Tidak bisa melihat slip gaji karyawan lain
+  * Tidak bisa memproses/finalisasi penggajian
+  * Tidak bisa membuka Kiosk QR Pos Pabrik atau Master Data
+  * Persetujuan cuti tetap satu pintu melalui HR_ADMIN
+
+
+2. RENCANA FUNGSI KEDUA (UNTUK PENGEMBANGAN DI MASA DEPAN)
+--------------------------------------------------------------------------------
+Jika struktur organisasi perusahaan sudah membutuhkan Manajer Unit untuk fokus
+mengelola tim/departemennya masing-masing, terapkan 2 modul berikut:
+
+A. PEMBATASAN LAPORAN KHUSUS UNIT YANG DIPIMPIN
+   Tujuan: Manajer Unit hanya melihat data karyawan & biaya gaji di unitnya
+   (atau unit + sub-unit di bawahnya pada struktur organisasi), bukan unit lain.
+
+   Langkah Implementasi:
+   1) Ambil daftar unit_id yang dipimpin manajer dari relasi:
+      $user->karyawan->unit_id
+      (Opsional: gunakan CTE rekursif pada tabel unit_organisasi berdasarkan
+      parent_unit_id jika kepala departemen boleh melihat sub-divisi di bawahnya).
+   2) File yang perlu disesuaikan:
+      - app/Http/Controllers/DashboardController.php
+        Filter query vw_rekap_gaji_unit dan vw_rekap_absensi_harian untuk
+        MANAJER_UNIT berdasarkan unit_id milik manajer.
+      - app/Http/Controllers/LaporanController.php
+        Filter query pada 4 laporan (rekapUnit, peringkatDisiplin,
+        persentaseKehadiran, trenGaji) beserta fitur ekspor Excel-nya (.xlsx)
+        berdasarkan unit_id milik manajer ketika $request->user()->isManajerUnit().
+      - Pastikan HR_ADMIN tetap dapat melihat seluruh unit tanpa filter.
+
+B. PERSETUJUAN CUTI KHUSUS ANGGOTA UNIT OLEH MANAJER UNIT
+   Tujuan: Manajer Unit dapat menyetujui/menolak pengajuan cuti karyawan yang
+   berada di unitnya sendiri (sebelum/selain HR_ADMIN).
+
+   Langkah Implementasi:
+   1) Rute & Middleware (routes/web.php):
+      Izinkan MANAJER_UNIT mengakses rute POST /cuti/{cuti}/keputusan
+      (mis. middleware role:HR_ADMIN,MANAJER_UNIT).
+   2) Validasi Otorisasi di CutiController::index() & approve():
+      - Pada index(): jika MANAJER_UNIT, tampilkan pengajuan cuti pribadi +
+        daftar pengajuan cuti karyawan lain yang unit_id-nya sama dengan unit
+        manajer.
+      - Pada approve():
+        * Tolak (403) jika MANAJER_UNIT mencoba menyetujui pengajuan cutinya
+          sendiri ($cuti->karyawan_id === $user->karyawan_id).
+        * Tolak (403) jika karyawan pemohon berasal dari unit yang berbeda
+          ($cuti->karyawan->unit_id !== $user->karyawan->unit_id).
+        * Tetap panggil sp_persetujuan_cuti(cuti_id, approver_id, keputusan)
+          agar pengurangan saldo cuti dan pembaruan jadwal shift tetap atomik.
+   3) Tampilan (resources/views/operasional/cuti/index.blade.php):
+      Tampilkan tombol Setujui / Tolak untuk MANAJER_UNIT khusus pada baris
+      pengajuan cuti anggota unitnya yang berstatus MENUNGGU (bukan miliknya
+      sendiri).
+   4) Audit Log:
+      Pastikan setiap keputusan cuti oleh MANAJER_UNIT tercatat pada tabel
+      log_aktivitas_hris agar mudah diaudit oleh HR_ADMIN.
+
+
+3. PENGUJIAN YANG PERLU DITAMBAHKAN SAAT FUNGSI KEDUA DITERAPKAN
+--------------------------------------------------------------------------------
+- Uji bahwa MANAJER_UNIT hanya melihat data laporan unitnya sendiri dan tidak
+  melihat data unit lain.
+- Uji bahwa MANAJER_UNIT bisa menyetujui cuti anggota unitnya yang berstatus
+  MENUNGGU, tetapi ditolak (403) saat mencoba menyetujui cutinya sendiri atau
+  cuti karyawan dari unit lain.
+- Uji bahwa HR_ADMIN tetap memiliki akses penuh lintas seluruh unit.
+================================================================================

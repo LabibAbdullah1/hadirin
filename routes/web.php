@@ -66,7 +66,7 @@ Route::middleware('auth')->group(function () {
         Route::delete('/jadwal/{jadwal}', [ShiftJadwalController::class, 'destroyJadwal'])->name('jadwal.destroy');
     });
 
-    Route::middleware('role:HR_ADMIN,KARYAWAN')->group(function () {
+    Route::middleware('role:HR_ADMIN,MANAJER_UNIT,KARYAWAN')->group(function () {
         Route::get('/absensi', [AbsensiController::class, 'index'])->name('absensi.index');
         Route::get('/absensi/kartu-saya', [AbsensiController::class, 'myBadge'])->name('absensi.kartu-saya');
         Route::post('/absensi/masuk', [AbsensiController::class, 'scanMasuk'])->name('absensi.masuk');
@@ -89,6 +89,10 @@ Route::middleware('auth')->group(function () {
         Route::post('/payroll/slip/{slipGaji}/email', [PayrollController::class, 'sendEmail'])->name('payroll.slip.email');
         Route::post('/payroll/kirim-email', [PayrollController::class, 'sendBatchEmail'])->name('payroll.email.batch');
         Route::get('/audit-log', [AuditLogController::class, 'index'])->name('audit.index');
+    });
+
+    Route::middleware('role:HR_ADMIN,MANAJER_UNIT')->group(function () {
+        Route::view('/panduan-hr', 'panduan-hr')->name('panduan.hr');
     });
 
     Route::middleware('role:HR_ADMIN,MANAJER_UNIT')->prefix('laporan')->name('laporan.')->group(function () {

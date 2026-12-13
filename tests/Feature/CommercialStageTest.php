@@ -43,6 +43,11 @@ class CommercialStageTest extends TestCase
             'mode' => 'MASUK',
         ])->assertStatus(422)->assertJson(['ok' => false]);
 
+        // Input sederhana NIK (dengan atau tanpa tanda hubung) juga dikenali
+        $this->assertNotNull(QrBadgeService::verify('EMP-2026-0011'));
+        $this->assertNotNull(QrBadgeService::verify('emp20260011'));
+        $this->assertNotNull(QrBadgeService::verify('11'));
+
         // Siapkan jadwal hari ini tepat pada jam sekarang agar masuk jendela toleransi
         $today = now()->toDateString();
         $mulai = now()->copy()->addMinutes(5);
@@ -161,5 +166,30 @@ class CommercialStageTest extends TestCase
         $csvRes = $this->actingAs($hrAdmin)->get("/payroll/periode/{$periode->periode_id}/export-bank");
         $csvRes->assertStatus(200);
         $this->assertStringContainsString('text/csv', (string) $csvRes->headers->get('Content-Type'));
+    }
+
+    public function test_manajer_unit_can_access_personal_features_but_cannot_view_other_slips_or_hr_actions(): void
+    {
+        $manajer = PenggunaSistem::where('peran', 'MANAJER_UNIT')->firstOrFail();
+
+        $this->actingAs($manajer)->get('/absensi')->assertStatus(200);
+        $this->actingAs($manajer)->get('/absensi/kartu-saya')->assertStatus(200);
+        $this->actingAs($manajer)->get('/cuti')->assertStatus(200);
+        $this->actingAs($manajer)->get('/payroll')->assertStatus(200);
+        $this->actingAs($manajer)->get('/panduan-hr')->assertStatus(200);
+
+        $ownSlip = SlipGaji::where('karyawan_id', $manajer->karyawan_id)->first();
+        if ($ownSlip) {
+            $this->actingAs($manajer)->get("/payroll/slip/{$ownSlip->slip_id}")->assertStatus(200);
+        }
+
+        $otherSlip = SlipGaji::where('karyawan_id', '!=', $manajer->karyawan_id)->first();
+        if ($otherSlip) {
+            $this->actingAs($manajer)->get("/payroll/slip/{$otherSlip->slip_id}")->assertStatus(403);
+        }
+
+        $this->actingAs($manajer)->post('/payroll/proses', [
+            'kode_periode' => '2026-10',
+        ])->assertStatus(403);
     }
 }
