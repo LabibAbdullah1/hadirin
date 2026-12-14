@@ -773,4 +773,4 @@ DELIMITER ;
 -- GRANT SELECT ON db_hris_manufaktur.vw_status_cuti_karyawan TO 'hris_laporan'@'%';
 -- GRANT SELECT ON db_hris_manufaktur.vw_rekap_gaji_unit TO 'hris_laporan'@'%';
 
-FLUSH PRIVILEGES;
+-- FLUSH PRIVILEGES;
