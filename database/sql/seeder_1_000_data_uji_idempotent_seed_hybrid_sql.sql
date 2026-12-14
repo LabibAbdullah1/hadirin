@@ -37,16 +37,18 @@ INSERT INTO unit_organisasi (unit_id, parent_id, kode_unit, nama_unit, tingkat) 
 (7, 4, 'SEK-ASM1', 'Seksi Line Perakitan A', 'SEKSI'),
 (8, 4, 'SEK-ASM2', 'Seksi Line Perakitan B', 'SEKSI'),
 (9, 5, 'SEK-CNC', 'Seksi Operator CNC & Bubut', 'SEKSI'),
-(10, 6, 'SEK-QC1', 'Seksi Inspeksi Akhir & Gudang', 'SEKSI');
+(10, 6, 'SEK-QC1', 'Seksi Inspeksi Akhir & Gudang', 'SEKSI'),
+(11, 3, 'DEP-HRD', 'Departemen SDM & HRD', 'DEPARTEMEN');
 
 -- 2. MASTER JABATAN & RENTANG GAJI
-INSERT INTO jabatan (jabatan_id, kode_jabatan, nama_jabatan, level_jabatan, gaji_min, gaji_max, tunjangan_jabatan) VALUES
-(1, 'JAB-DIR', 'Direktur Operasional', 5, 22000000.00, 35000000.00, 5000000.00),
-(2, 'JAB-MGR', 'Manajer Divisi / Departemen', 4, 13000000.00, 21000000.00, 2500000.00),
-(3, 'JAB-SPV', 'Supervisor Lini Produksi', 3, 8000000.00, 12500000.00, 1250000.00),
-(4, 'JAB-HRS', 'Staf HRD & Payroll', 2, 5500000.00, 9000000.00, 750000.00),
-(5, 'JAB-OPR', 'Operator Produksi Senior', 2, 5000000.00, 7800000.00, 500000.00),
-(6, 'JAB-OPJ', 'Operator Produksi Junior', 1, 4200000.00, 5500000.00, 300000.00);
+INSERT INTO jabatan (jabatan_id, unit_id, kode_jabatan, nama_jabatan, level_jabatan, gaji_min, gaji_max, tunjangan_jabatan) VALUES
+(1, 1, 'JAB-DIR', 'Direktur Operasional', 5, 22000000.00, 35000000.00, 5000000.00),
+(2, NULL, 'JAB-MGR', 'Manajer Divisi / Departemen', 4, 13000000.00, 21000000.00, 2500000.00),
+(3, NULL, 'JAB-SPV', 'Supervisor Lini Produksi', 3, 8000000.00, 12500000.00, 1250000.00),
+(4, 11, 'JAB-HRS', 'Staf HRD & Payroll', 2, 5500000.00, 9000000.00, 750000.00),
+(5, NULL, 'JAB-OPR', 'Operator Produksi Senior', 2, 5000000.00, 7800000.00, 500000.00),
+(6, NULL, 'JAB-OPJ', 'Operator Produksi Junior', 1, 4200000.00, 5500000.00, 300000.00),
+(7, 11, 'JAB-HRM', 'Manajer HRD & Personalia', 4, 12000000.00, 20000000.00, 2500000.00);
 
 -- 3. MASTER PTKP, TER PP 58/2023 & LAPISAN TARIF PROGRESIF PPH 21 (DATA-DRIVEN)
 INSERT INTO master_ptkp (kode_ptkp, deskripsi, nilai_tahunan, kategori_ter) VALUES

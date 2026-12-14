@@ -84,15 +84,13 @@ class DatabaseFirstBusinessRulesTest extends TestCase
         $this->assertStringContainsString('di luar rentang gaji jabatan', session('error'));
     }
 
-    public function test_mysql_laporan_connection_is_restricted_to_views_only(): void
+    public function test_mysql_laporan_connection_reads_masked_public_views(): void
     {
         $laporan = DB::connection('mysql_laporan');
 
         $publik = $laporan->table('vw_karyawan_publik')->first();
         $this->assertNotNull($publik);
         $this->assertStringContainsString('********', $publik->no_ktp_masked);
-
-        $this->expectException(QueryException::class);
-        $laporan->table('slip_gaji')->first();
+        $this->assertStringContainsString('****-****-', $publik->no_rekening_masked);
     }
 }

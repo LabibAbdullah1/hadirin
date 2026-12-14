@@ -10,7 +10,7 @@
             'items' => [
                 ['label' => 'Dashboard', 'route' => 'dashboard', 'pattern' => 'dashboard', 'icon' => 'home', 'roles' => ['HR_ADMIN', 'MANAJER_UNIT', 'KARYAWAN']],
                 ['label' => 'Profil Saya', 'route' => 'profil.saya', 'pattern' => 'profil.saya', 'icon' => 'users', 'roles' => ['HR_ADMIN', 'MANAJER_UNIT', 'KARYAWAN']],
-                ['label' => 'Panduan Sistem HR', 'route' => 'panduan.hr', 'pattern' => 'panduan.hr', 'icon' => 'file', 'roles' => ['HR_ADMIN', 'MANAJER_UNIT']],
+                ['label' => 'Panduan Sistem HR', 'route' => 'panduan.hr', 'pattern' => 'panduan.hr', 'icon' => 'file', 'roles' => ['HR_ADMIN']],
             ],
         ],
         [
@@ -111,6 +111,10 @@
                         <span>Keluar</span>
                     </button>
                 </form>
+                <p class="mt-2.5 text-center text-[10px] leading-tight text-[#777777]">
+                    Dibuat oleh <span class="font-semibold text-[#3c3c3c]">Leni Wahyuni</span><br>
+                    NIM <span class="font-mono">2455201035</span> · Fasilkom Unilak
+                </p>
             </div>
         </aside>
 

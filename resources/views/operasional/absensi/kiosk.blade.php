@@ -130,7 +130,7 @@
                          this.cameraActive = false;
                      }
                  },
-                 playFeedback(ok) {
+                 async playFeedback(ok) {
                      try {
                          if (navigator.vibrate) {
                              navigator.vibrate(ok ? 100 : [80, 60, 80]);
@@ -138,26 +138,34 @@
                          const AudioCtx = window.AudioContext || window.webkitAudioContext;
                          if (!AudioCtx) return;
                          const ctx = new AudioCtx();
-                         const osc = ctx.createOscillator();
-                         const gain = ctx.createGain();
-                         osc.connect(gain);
-                         gain.connect(ctx.destination);
-                         if (ok) {
-                             osc.type = 'sine';
-                             osc.frequency.setValueAtTime(1200, ctx.currentTime);
-                             gain.gain.setValueAtTime(0.25, ctx.currentTime);
-                             gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.18);
-                             osc.start();
-                             osc.stop(ctx.currentTime + 0.18);
-                         } else {
-                             osc.type = 'triangle';
-                             osc.frequency.setValueAtTime(260, ctx.currentTime);
-                             osc.frequency.setValueAtTime(190, ctx.currentTime + 0.12);
-                             gain.gain.setValueAtTime(0.3, ctx.currentTime);
-                             gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.28);
-                             osc.start();
-                             osc.stop(ctx.currentTime + 0.28);
+                         if (ctx.state === 'suspended') {
+                             await ctx.resume();
                          }
+
+                         const playTone = (freq, startOffset, duration, type = 'sine', peakGain = 0.45) => {
+                             const osc = ctx.createOscillator();
+                             const gain = ctx.createGain();
+                             osc.type = type;
+                             osc.frequency.setValueAtTime(freq, ctx.currentTime + startOffset);
+                             gain.gain.setValueAtTime(0.001, ctx.currentTime + startOffset);
+                             gain.gain.exponentialRampToValueAtTime(peakGain, ctx.currentTime + startOffset + 0.015);
+                             gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + startOffset + duration);
+                             osc.connect(gain);
+                             gain.connect(ctx.destination);
+                             osc.start(ctx.currentTime + startOffset);
+                             osc.stop(ctx.currentTime + startOffset + duration);
+                         };
+
+                         if (ok) {
+                             // Nada chime naik jernih (A5 -> E6) ala Kiosk/POS modern
+                             playTone(880, 0, 0.14, 'sine', 0.45);
+                             playTone(1318.5, 0.09, 0.28, 'sine', 0.5);
+                         } else {
+                             playTone(260, 0, 0.14, 'triangle', 0.35);
+                             playTone(190, 0.13, 0.2, 'triangle', 0.35);
+                         }
+
+                         setTimeout(() => ctx.close().catch(() => {}), 600);
                      } catch (_) {}
                  },
                  async submitScan(token) {

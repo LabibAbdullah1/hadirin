@@ -176,7 +176,7 @@ class CommercialStageTest extends TestCase
         $this->actingAs($manajer)->get('/absensi/kartu-saya')->assertStatus(200);
         $this->actingAs($manajer)->get('/cuti')->assertStatus(200);
         $this->actingAs($manajer)->get('/payroll')->assertStatus(200);
-        $this->actingAs($manajer)->get('/panduan-hr')->assertStatus(200);
+        $this->actingAs($manajer)->get('/panduan-hr')->assertStatus(403);
 
         $ownSlip = SlipGaji::where('karyawan_id', $manajer->karyawan_id)->first();
         if ($ownSlip) {

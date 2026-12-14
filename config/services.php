@@ -39,4 +39,8 @@ return [
         'pin' => env('KIOSK_PIN'),
     ],
 
+    'cron' => [
+        'secret' => env('CRON_SECRET'),
+    ],
+
 ];

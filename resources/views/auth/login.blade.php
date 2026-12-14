@@ -147,6 +147,10 @@
                     </a>
                 </div>
             </x-card>
+
+            <p class="mt-4 text-center text-[11px] font-medium text-[#777777]">
+                Dibuat oleh <span class="font-semibold text-[#3c3c3c]">Leni Wahyuni</span> · NIM <span class="font-mono">2455201035</span> · Fasilkom Unilak
+            </p>
         </div>
     </div>
 </x-layouts.guest>

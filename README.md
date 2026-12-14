@@ -1,5 +1,7 @@
 # Hadirin HRIS — Sistem Informasi Absensi Shift, Cuti & Penggajian Manufaktur
 
+> **Pengembang:** Leni Wahyuni · NIM `2455201035` · Fakultas Ilmu Komputer (Fasilkom), Universitas Lancang Kuning (Unilak)
+
 **Hadirin HRIS** adalah aplikasi manajemen SDM pabrik/manufaktur berbasis **Laravel 13 (Blade + Tailwind CSS v4 + Alpine.js)** dengan arsitektur **Database-First (`db_hris_manufaktur`)**. Artinya, seluruh aturan penting perusahaan—seperti validasi struktur organisasi, perhitungan keterlambatan & lembur, pemotongan kuota cuti, pajak PPh 21 (TER PP 58/2023 & progresif), penguncian slip gaji, dan penandaan alpha otomatis—dijalankan langsung dan dijaga ketat oleh **MySQL/MariaDB** melalui **Tabel, View, Function, Stored Procedure, Trigger, dan Event**.
 
 ---

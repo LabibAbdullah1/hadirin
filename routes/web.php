@@ -16,6 +16,22 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', fn () => redirect()->route('login'));
 
+Route::get('/cron/run', function (\Illuminate\Http\Request $request) {
+    $expected = (string) config('services.cron.secret', '');
+    $given = (string) $request->query('token', '');
+
+    if ($expected === '' || ! hash_equals($expected, $given)) {
+        abort(403, 'Token cron tidak valid.');
+    }
+
+    \Illuminate\Support\Facades\Artisan::call('schedule:run');
+
+    return response()->json([
+        'ok' => true,
+        'output' => trim(\Illuminate\Support\Facades\Artisan::output()),
+    ]);
+})->name('cron.run');
+
 Route::prefix('kiosk')->name('kiosk.')->group(function () {
     Route::get('/', [AbsensiController::class, 'kiosk'])->name('index');
     Route::post('/unlock', [AbsensiController::class, 'kioskUnlock'])->name('unlock');
@@ -103,7 +119,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/audit-log', [AuditLogController::class, 'index'])->name('audit.index');
     });
 
-    Route::middleware('role:HR_ADMIN,MANAJER_UNIT')->group(function () {
+    Route::middleware('role:HR_ADMIN')->group(function () {
         Route::view('/panduan-hr', 'panduan-hr')->name('panduan.hr');
     });
 
