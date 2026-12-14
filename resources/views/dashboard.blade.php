@@ -57,6 +57,84 @@
                 </a>
             </div>
 
+            <!-- Ringkasan Kehadiran 6 Status & Matriks Per Shift (BIZ-02) -->
+            <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
+                <x-card class="lg:col-span-2">
+                    <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <h3 class="text-sm font-bold text-[#3c3c3c]">Kehadiran hari ini per status &amp; shift</h3>
+                            <p class="text-xs text-[#777777]">Pantauan langsung status hadir, terlambat, sakit, cuti, alpha, dan belum scan.</p>
+                        </div>
+                        <div class="flex flex-wrap gap-1.5">
+                            <x-badge variant="green">Hadir: {{ $stats['hadir_hari_ini'] }}</x-badge>
+                            <x-badge variant="yellow">Telat: {{ $stats['terlambat_hari_ini'] }}</x-badge>
+                            <x-badge variant="blue">Sakit: {{ $stats['sakit_hari_ini'] }}</x-badge>
+                            <x-badge variant="blue">Cuti: {{ $stats['cuti_hari_ini'] }}</x-badge>
+                            <x-badge variant="red">Alpha: {{ $stats['alpha_hari_ini'] }}</x-badge>
+                            <x-badge>Belum scan: {{ $stats['belum_scan_hari_ini'] }}</x-badge>
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-xs">
+                            <thead>
+                                <tr class="border-b-2 border-[#e5e5e5] text-[#525252]">
+                                    <th class="pb-2 pr-3">Shift</th>
+                                    <th class="pb-2 pr-3 text-right">Jadwal</th>
+                                    <th class="pb-2 pr-3 text-right">Hadir</th>
+                                    <th class="pb-2 pr-3 text-right">Telat</th>
+                                    <th class="pb-2 pr-3 text-right">Belum Scan</th>
+                                    <th class="pb-2 text-right">Alpha</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-[#e5e5e5]">
+                                @foreach ($shiftMatrix as $sm)
+                                    <tr>
+                                        <td class="py-2 pr-3 font-semibold text-[#3c3c3c]">{{ $sm->kode_shift }}</td>
+                                        <td class="py-2 pr-3 text-right font-mono tabular-nums">{{ (int) $sm->total_jadwal }}</td>
+                                        <td class="py-2 pr-3 text-right font-mono font-semibold text-[#15803d] tabular-nums">{{ (int) $sm->hadir }}</td>
+                                        <td class="py-2 pr-3 text-right font-mono font-semibold text-[#a16207] tabular-nums">{{ (int) $sm->terlambat }}</td>
+                                        <td class="py-2 pr-3 text-right font-mono text-[#0369a1] tabular-nums">{{ (int) $sm->belum_scan }}</td>
+                                        <td class="py-2 text-right font-mono font-semibold text-[#b91c1c] tabular-nums">{{ (int) $sm->alpha }}</td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                </x-card>
+
+                <!-- Akumulasi Gaji Realtime Bulan Berjalan (HR) -->
+                <x-card class="lg:col-span-1">
+                    <div class="mb-2 flex items-center justify-between">
+                        <h3 class="text-sm font-bold text-[#3c3c3c]">Akumulasi gaji realtime</h3>
+                        <x-badge variant="green">{{ $realtimePayroll['bulan'] }}</x-badge>
+                    </div>
+                    <p class="text-xs text-[#777777]">Estimasi akumulasi beban gaji {{ $realtimePayroll['jumlah_karyawan'] }} karyawan aktif bulan ini sebelum finalisasi.</p>
+                    <p class="mt-3 font-mono text-2xl font-bold text-[#1f3b00] tabular-nums">
+                        Rp {{ number_format($realtimePayroll['total_gaji_bersih'], 0, ',', '.') }}
+                    </p>
+                    <p class="text-[11px] text-[#525252]">Estimasi total gaji bersih berjalan</p>
+
+                    <div class="mt-3 space-y-1.5 border-t border-[#e5e5e5] pt-3 text-xs">
+                        <div class="flex justify-between">
+                            <span class="text-[#777777]">Total Bruto Berjalan</span>
+                            <span class="font-mono font-semibold tabular-nums">Rp {{ number_format($realtimePayroll['total_bruto'], 0, ',', '.') }}</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-[#777777]">Akumulasi Lembur</span>
+                            <span class="font-mono font-semibold text-[#15803d] tabular-nums">+Rp {{ number_format($realtimePayroll['total_lembur'], 0, ',', '.') }}</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-[#777777]">Potongan Absensi</span>
+                            <span class="font-mono font-semibold text-[#b91c1c] tabular-nums">-Rp {{ number_format($realtimePayroll['total_potongan_absensi'], 0, ',', '.') }}</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-[#777777]">BPJS &amp; PPh 21 TER</span>
+                            <span class="font-mono font-semibold text-[#525252] tabular-nums">-Rp {{ number_format($realtimePayroll['total_potongan_bpjs'] + $realtimePayroll['total_pph21'], 0, ',', '.') }}</span>
+                        </div>
+                    </div>
+                </x-card>
+            </div>
+
             <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
                 <x-card>
                     <div class="mb-4 flex items-center justify-between">
@@ -170,13 +248,13 @@
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 <x-stat-card label="Kehadiran tercatat" :value="$absensiSummary->hadir ?? 0" meta="Status hadir tepat waktu" accent="green" />
                 <x-stat-card label="Keterlambatan" :value="$absensiSummary->terlambat ?? 0" meta="Jadwal dengan scan terlambat" accent="yellow" />
-                <x-stat-card label="Alpha tanpa keterangan" :value="$absensiSummary->alpha ?? 0" meta="Ditandai oleh jadwal & event" accent="red" />
+                <x-stat-card label="Alpha tanpa keterangan" :value="$absensiSummary->alpha ?? 0" meta="Tidak hadir tanpa keterangan" accent="red" />
                 <x-stat-card label="Total gaji unit terbaru" :value="'Rp ' . number_format((float) ($unitStats->total_gaji ?? 0), 0, ',', '.')" :meta="'Periode ' . ($unitStats->kode_periode ?? '-')" accent="blue" />
             </div>
 
             <x-card>
                 <div class="mb-4 flex items-center justify-between">
-                    <h3 class="text-sm font-bold text-[#3c3c3c]">Ringkasan agregasi unit (akses laporan tersamarkan)</h3>
+                    <h3 class="text-sm font-bold text-[#3c3c3c]">Ringkasan Total Gaji per Unit</h3>
                     <a href="{{ route('laporan.rekap-unit') }}" class="text-xs font-semibold text-[#0284c7] hover:underline">Buka laporan lengkap</a>
                 </div>
                 <div class="overflow-x-auto">
@@ -208,6 +286,58 @@
                 <x-stat-card label="Slip gaji terbaru" :value="$slipTerbaru ? 'Rp ' . number_format((float) $slipTerbaru->gaji_bersih, 0, ',', '.') : '-'" :meta="$slipTerbaru ? 'Periode ' . $slipTerbaru->periode->kode_periode : 'Belum tersedia'" accent="green" />
                 <x-stat-card label="Jadwal shift tercatat" :value="$jadwalTerbaru->count() . ' jadwal'" meta="Menampilkan 6 jadwal terakhir" accent="blue" />
             </div>
+
+            @if ($gajiProgress)
+                <!-- Tabung Loading Progres Gaji Bulan Ini (Karyawan) -->
+                <x-card>
+                    <div class="flex flex-col gap-4 lg:flex-row lg:items-center">
+                        <!-- Visual Tabung Vertikal -->
+                        <div class="flex items-center gap-4">
+                            <div class="relative flex h-36 w-16 shrink-0 flex-col justify-end overflow-hidden rounded-[16px] border-[3px] border-[#3c3c3c] bg-[#f7f7f7] p-1">
+                                <div class="w-full rounded-[10px] transition-all duration-500 {{ $gajiProgress['persen_tabung'] >= 95 ? 'bg-[#58cc02]' : ($gajiProgress['persen_tabung'] >= 80 ? 'bg-[#ffc800]' : 'bg-[#ff4b4b]') }}"
+                                     style="height: {{ $gajiProgress['persen_tabung'] }}%;"></div>
+                                <span class="absolute inset-0 flex items-center justify-center font-mono text-xs font-bold text-[#1f3b00] drop-shadow-sm">
+                                    {{ number_format($gajiProgress['persen_aktual'], 1) }}%
+                                </span>
+                            </div>
+                            <div class="space-y-1">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <h3 class="text-base font-bold text-[#3c3c3c]">Tabung Progres Gaji Bulan Ini</h3>
+                                    <x-badge variant="blue">{{ $gajiProgress['bulan'] }}</x-badge>
+                                </div>
+                                <p class="text-xs text-[#525252]">
+                                    Target penuh 100%: <span class="font-mono font-semibold">Rp {{ number_format($gajiProgress['target_bersih_100'], 0, ',', '.') }}</span>
+                                </p>
+                                <p class="font-mono text-xl font-bold text-[#1f3b00] tabular-nums">
+                                    Rp {{ number_format($gajiProgress['gaji_bersih'], 0, ',', '.') }}
+                                </p>
+                                <p class="text-[11px] text-[#777777]">Estimasi gaji bersih berjalan saat ini</p>
+                            </div>
+                        </div>
+
+                        <!-- Rincian Penambah & Pemotong Tabung -->
+                        <div class="grid flex-1 grid-cols-2 gap-3 sm:grid-cols-4">
+                            <div class="rounded-[10px] border border-[#e5e5e5] bg-[#f7f7f7] p-3">
+                                <p class="text-[11px] text-[#777777]">Gaji Pokok + Jabatan</p>
+                                <p class="mt-0.5 font-mono text-xs font-bold text-[#3c3c3c] tabular-nums">Rp {{ number_format($gajiProgress['gaji_pokok'] + $gajiProgress['tunjangan_jabatan'], 0, ',', '.') }}</p>
+                            </div>
+                            <div class="rounded-[10px] border border-[#58cc02]/40 bg-[#58cc02]/10 p-3">
+                                <p class="text-[11px] text-[#1f3b00]">Lembur + Tunj. Shift</p>
+                                <p class="mt-0.5 font-mono text-xs font-bold text-[#15803d] tabular-nums">+Rp {{ number_format($gajiProgress['total_lembur'] + $gajiProgress['tunjangan_shift'], 0, ',', '.') }}</p>
+                            </div>
+                            <div class="rounded-[10px] border border-[#ff4b4b]/40 bg-[#fef2f2] p-3">
+                                <p class="text-[11px] text-[#991b1b]">Potongan Absensi</p>
+                                <p class="mt-0.5 font-mono text-xs font-bold text-[#b91c1c] tabular-nums">-Rp {{ number_format($gajiProgress['potongan_absensi'], 0, ',', '.') }}</p>
+                                <p class="text-[10px] text-[#777777]">Alpha {{ $gajiProgress['hari_alpha'] }} hr · Telat {{ $gajiProgress['menit_telat'] }}m</p>
+                            </div>
+                            <div class="rounded-[10px] border border-[#e5e5e5] bg-[#f7f7f7] p-3">
+                                <p class="text-[11px] text-[#777777]">BPJS + PPh 21</p>
+                                <p class="mt-0.5 font-mono text-xs font-bold text-[#525252] tabular-nums">-Rp {{ number_format($gajiProgress['potongan_bpjs'] + $gajiProgress['pph21_bulanan'], 0, ',', '.') }}</p>
+                            </div>
+                        </div>
+                    </div>
+                </x-card>
+            @endif
 
             <x-card>
                 <div class="mb-4 flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">

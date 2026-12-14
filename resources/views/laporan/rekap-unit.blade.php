@@ -3,8 +3,8 @@
         <x-card padding="p-4">
             <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                    <h2 class="text-sm font-bold text-[#3c3c3c]">Query Recursive CTE pada `vw_rekap_gaji_unit`</h2>
-                    <p class="text-xs text-[#777777]">Koneksi `mysql_laporan` (`hris_laporan`) dengan agregasi unit beserta sub-unit.</p>
+                    <h2 class="text-sm font-bold text-[#3c3c3c]">Rekapitulasi Gaji per Unit Kerja</h2>
+                    <p class="text-xs text-[#777777]">Menampilkan total biaya gaji tiap unit beserta gabungan sub-unit di bawahnya.</p>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
                     <form method="GET" class="flex items-center gap-2">

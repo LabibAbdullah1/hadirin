@@ -2,12 +2,14 @@
 @php
     $user = auth()->user();
     $role = $user?->peran;
+    $notifFeed = \App\Support\NotificationFeed::forUser($user);
 
     $navGroups = [
         [
             'label' => 'Ringkasan',
             'items' => [
                 ['label' => 'Dashboard', 'route' => 'dashboard', 'pattern' => 'dashboard', 'icon' => 'home', 'roles' => ['HR_ADMIN', 'MANAJER_UNIT', 'KARYAWAN']],
+                ['label' => 'Profil Saya', 'route' => 'profil.saya', 'pattern' => 'profil.saya', 'icon' => 'users', 'roles' => ['HR_ADMIN', 'MANAJER_UNIT', 'KARYAWAN']],
                 ['label' => 'Panduan Sistem HR', 'route' => 'panduan.hr', 'pattern' => 'panduan.hr', 'icon' => 'file', 'roles' => ['HR_ADMIN', 'MANAJER_UNIT']],
             ],
         ],
@@ -56,10 +58,6 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ $title }} - Hadirin HRIS</title>
     <x-pwa-head />
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="min-h-screen bg-[#f7f7f7] text-[#3c3c3c] print:bg-white" x-data="{ mobileMenuOpen: false }">
@@ -125,16 +123,73 @@
                 </div>
 
                 <div class="flex items-center gap-2"
-                     x-data="{ canInstall: !window.isHadirinPwaInstalled() && !!window.hadirinInstallPrompt }"
+                     x-data="{
+                         canInstall: !window.isHadirinPwaInstalled() && !!window.hadirinInstallPrompt,
+                         notifOpen: false,
+                         unreadCount: {{ $notifFeed['unread_count'] }},
+                         toggleNotif() {
+                             this.notifOpen = !this.notifOpen;
+                             if (this.notifOpen && this.unreadCount > 0) {
+                                 this.unreadCount = 0;
+                                 fetch('{{ route('notifikasi.baca') }}', {
+                                     method: 'POST',
+                                     headers: {
+                                         'Accept': 'application/json',
+                                         'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content
+                                     }
+                                 }).catch(() => {});
+                             }
+                         }
+                     }"
                      @pwa-install-available.window="if (!window.isHadirinPwaInstalled()) canInstall = true"
                      @pwa-install-done.window="canInstall = false">
                     <button type="button" x-show="canInstall" @click="window.installHadirinPwa()" style="display: none;"
                             class="inline-flex min-h-[40px] items-center gap-1.5 rounded-[10px] border-b-2 border-[#d9a300] bg-[#ffc800] px-3 text-xs font-semibold text-[#3c3c3c] hover:bg-[#f2be00]">
                         <span>Pasang aplikasi</span>
                     </button>
-                    <span class="hidden rounded-[8px] border border-[#d9a300] bg-[#ffc800]/25 px-2.5 py-1 text-xs font-semibold text-[#5c4300] sm:inline-flex">
+
+                    <!-- Lonceng Notifikasi -->
+                    <div class="relative">
+                        <button type="button" @click="toggleNotif()"
+                                class="relative inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-[10px] border-2 border-[#e5e5e5] bg-white px-2.5 text-[#3c3c3c] hover:border-[#1cb0f6]"
+                                aria-label="Notifikasi">
+                            <svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/>
+                                <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>
+                            </svg>
+                            <span x-show="unreadCount > 0" x-text="unreadCount" style="display: none;"
+                                  class="absolute -top-1.5 -right-1.5 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[#ff4b4b] px-1 font-mono text-[10px] font-bold text-white"></span>
+                        </button>
+
+                        <div x-show="notifOpen" @click.outside="notifOpen = false" x-transition.opacity style="display: none;"
+                             class="absolute right-0 z-40 mt-2 w-80 max-w-[calc(100vw-2rem)] overflow-hidden rounded-[14px] border-2 border-[#e5e5e5] bg-white shadow-lg">
+                            <div class="flex items-center justify-between border-b border-[#e5e5e5] bg-[#f7f7f7] px-4 py-2.5">
+                                <p class="text-xs font-bold text-[#3c3c3c]">Notifikasi Sistem</p>
+                                <x-badge variant="blue">{{ $notifFeed['count'] }} info</x-badge>
+                            </div>
+                            <div class="max-h-80 divide-y divide-[#e5e5e5] overflow-y-auto">
+                                @forelse ($notifFeed['items'] as $n)
+                                    <a href="{{ $n['url'] }}" class="block px-4 py-3 transition-colors hover:bg-[#f7f7f7]">
+                                        <div class="flex items-start gap-2.5">
+                                            <span class="mt-1 h-2.5 w-2.5 shrink-0 rounded-full {{ $n['variant'] === 'green' ? 'bg-[#58cc02]' : ($n['variant'] === 'yellow' ? 'bg-[#ffc800]' : ($n['variant'] === 'red' ? 'bg-[#ff4b4b]' : 'bg-[#1cb0f6]')) }}"></span>
+                                            <div class="min-w-0">
+                                                <p class="text-xs font-bold text-[#3c3c3c]">{{ $n['title'] }}</p>
+                                                <p class="mt-0.5 text-[11px] leading-snug text-[#525252]">{{ $n['desc'] }}</p>
+                                            </div>
+                                        </div>
+                                    </a>
+                                @empty
+                                    <div class="px-4 py-6 text-center text-xs text-[#777777]">
+                                        Tidak ada notifikasi baru saat ini.
+                                    </div>
+                                @endforelse
+                            </div>
+                        </div>
+                    </div>
+
+                    <a href="{{ route('profil.saya') }}" class="hidden rounded-[8px] border border-[#d9a300] bg-[#ffc800]/25 px-2.5 py-1 text-xs font-semibold text-[#5c4300] hover:bg-[#ffc800]/40 sm:inline-flex">
                         {{ $user->karyawan?->nama_lengkap ?? $user->username }}
-                    </span>
+                    </a>
                     <button type="button" @click="mobileMenuOpen = true" class="inline-flex min-h-[44px] items-center gap-2 rounded-[12px] border-2 border-[#e5e5e5] bg-white px-3 text-sm font-semibold text-[#3c3c3c] lg:hidden" aria-label="Buka menu navigasi">
                         <x-icon name="menu" class="h-[18px] w-[18px]" />
                         <span>Menu</span>

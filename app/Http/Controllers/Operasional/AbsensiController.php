@@ -75,7 +75,10 @@ class AbsensiController extends Controller
             'pin' => ['required', 'string', 'max:20'],
         ]);
 
-        $expectedPin = (string) env('KIOSK_PIN', '123456');
+        $expectedPin = (string) (config('services.kiosk.pin') ?? (app()->environment('production') ? '' : '123456'));
+        if ($expectedPin === '') {
+            return back()->withErrors(['pin' => 'PIN Kiosk belum dikonfigurasi pada server (.env KIOSK_PIN).']);
+        }
 
         if (! hash_equals($expectedPin, trim($data['pin']))) {
             RateLimiter::hit($rateKey, 60);
@@ -128,6 +131,7 @@ class AbsensiController extends Controller
         $data = $request->validate([
             'qr_token' => ['required', 'string', 'max:150'],
             'mode' => ['required', 'in:MASUK,PULANG'],
+            'test_without_shift' => ['nullable', 'boolean'],
         ]);
 
         $karyawan = QrBadgeService::verify($data['qr_token']);
@@ -140,6 +144,20 @@ class AbsensiController extends Controller
 
         // Gunakan waktu server mutlak agar jam perangkat kiosk tidak dapat dimanipulasi.
         $serverTime = now()->format('Y-m-d H:i:s');
+
+        if (app()->environment('local') && $request->boolean('test_without_shift')) {
+            return response()->json([
+                'ok' => true,
+                'message' => "[MODE UJI LOKAL] QR valid & terbaca untuk {$karyawan->nama_lengkap} ({$data['mode']}) pada {$serverTime} tanpa wajib jadwal shift.",
+                'karyawan' => [
+                    'nik' => $karyawan->nik_karyawan,
+                    'nama' => $karyawan->nama_lengkap,
+                    'unit' => $karyawan->unit->nama_unit,
+                ],
+                'waktu' => $serverTime,
+                'mode' => $data['mode'],
+            ]);
+        }
 
         try {
             if ($data['mode'] === 'MASUK') {

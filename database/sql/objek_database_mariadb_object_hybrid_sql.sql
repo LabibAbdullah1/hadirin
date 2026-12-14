@@ -4,7 +4,7 @@
 --        7 TRIGGER, 1 EVENT, 3 USER & GRANT
 -- ============================================================================
 
-USE 2455201035_db_hris_manufaktur;
+-- Target database dipilih oleh skrip/client saat impor (tanpa hardcode USE).
 
 -- ============================================================================
 -- BAGIAN 1: 4 VIEW (MASKING DATA SENSITIF & ISOLASI DATA GAJI - AB-8)
@@ -449,7 +449,7 @@ BEGIN
             ) AS penghasilan_bruto,
             ROUND(
                 (COALESCE(rekap.jml_alpha, 0) * (k.gaji_pokok / 22)) +
-                (COALESCE(rekap.total_menit_telat, 0) * (k.gaji_pokok / 10380)),
+                ((COALESCE(rekap.total_menit_telat, 0) + COALESCE(rekap.total_menit_pulang_cepat, 0)) * (k.gaji_pokok / 10380)),
                 2
             ) AS potongan_absensi,
             (
@@ -481,6 +481,7 @@ BEGIN
                 SUM(CASE WHEN js.status_kehadiran = 'ALPHA' THEN 1 ELSE 0 END) AS jml_alpha,
                 SUM(CASE WHEN js.status_kehadiran IN ('HADIR', 'TERLAMBAT') THEN ms.tunjangan_shift ELSE 0 END) AS total_tunj_shift,
                 SUM(COALESCE(a.menit_terlambat, 0)) AS total_menit_telat,
+                SUM(COALESCE(a.menit_pulang_cepat, 0)) AS total_menit_pulang_cepat,
                 SUM(
                     CASE
                         WHEN COALESCE(a.menit_lembur, 0) <= 0 THEN 0
@@ -508,7 +509,8 @@ BEGIN
         SELECT sg.slip_id, kg.komponen_id,
             CASE kg.kode_komponen
                 WHEN 'GAPOK' THEN sg.gaji_pokok_snapshot
-                WHEN 'TUNJ_JAB' THEN sg.total_tunjangan
+                WHEN 'TUNJ_JAB' THEN j.tunjangan_jabatan
+                WHEN 'TUNJ_SHIFT' THEN GREATEST(sg.total_tunjangan - j.tunjangan_jabatan, 0)
                 WHEN 'LEMBUR' THEN sg.total_lembur
                 WHEN 'POT_ABSEN' THEN sg.potongan_absensi
                 WHEN 'POT_JHT' THEN ROUND(sg.gaji_pokok_snapshot * 0.02, 2)
@@ -518,9 +520,11 @@ BEGIN
             END,
             CONCAT('Otomatis periode ', p_kode_periode)
         FROM slip_gaji sg
+        JOIN karyawan k ON sg.karyawan_id = k.karyawan_id
+        JOIN jabatan j ON k.jabatan_id = j.jabatan_id
         CROSS JOIN komponen_gaji kg
         WHERE sg.periode_id = v_periode_id
-          AND kg.kode_komponen IN ('GAPOK', 'TUNJ_JAB', 'LEMBUR', 'POT_ABSEN', 'POT_JHT', 'POT_JP', 'POT_BPJS_KES', 'PPH21');
+          AND kg.kode_komponen IN ('GAPOK', 'TUNJ_JAB', 'TUNJ_SHIFT', 'LEMBUR', 'POT_ABSEN', 'POT_JHT', 'POT_JP', 'POT_BPJS_KES', 'PPH21');
 
         SELECT COUNT(*), COALESCE(SUM(gaji_bersih), 0.00)
         INTO v_total_karyawan, v_total_bersih
@@ -552,6 +556,41 @@ BEFORE INSERT ON unit_organisasi
 FOR EACH ROW
 BEGIN
     DECLARE v_parent_tingkat VARCHAR(20);
+
+    IF NEW.tingkat = 'DIREKTORAT' AND NEW.parent_id IS NOT NULL THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'DITOLAK: Tingkat DIREKTORAT tidak boleh memiliki induk (parent_id harus NULL).';
+    END IF;
+
+    IF NEW.tingkat <> 'DIREKTORAT' THEN
+        IF NEW.parent_id IS NULL THEN
+            SIGNAL SQLSTATE '45000'
+                SET MESSAGE_TEXT = 'DITOLAK: Unit di bawah DIREKTORAT wajib memiliki induk (parent_id).';
+        END IF;
+
+        SELECT tingkat INTO v_parent_tingkat
+        FROM unit_organisasi
+        WHERE unit_id = NEW.parent_id;
+
+        IF (NEW.tingkat = 'DIVISI' AND v_parent_tingkat <> 'DIREKTORAT') OR
+           (NEW.tingkat = 'DEPARTEMEN' AND v_parent_tingkat <> 'DIVISI') OR
+           (NEW.tingkat = 'SEKSI' AND v_parent_tingkat <> 'DEPARTEMEN') THEN
+            SIGNAL SQLSTATE '45000'
+                SET MESSAGE_TEXT = 'DITOLAK: Urutan hierarki organisasi harus Direktorat -> Divisi -> Departemen -> Seksi.';
+        END IF;
+    END IF;
+END$$
+
+CREATE TRIGGER trg_unit_organisasi_hierarki_upd
+BEFORE UPDATE ON unit_organisasi
+FOR EACH ROW
+BEGIN
+    DECLARE v_parent_tingkat VARCHAR(20);
+
+    IF NEW.parent_id = NEW.unit_id THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'DITOLAK: Unit tidak boleh menjadi induk bagi dirinya sendiri.';
+    END IF;
 
     IF NEW.tingkat = 'DIREKTORAT' AND NEW.parent_id IS NOT NULL THEN
         SIGNAL SQLSTATE '45000'

@@ -4,17 +4,22 @@ namespace App\Http\Controllers\Master;
 
 use App\Http\Controllers\Controller;
 use App\Models\Jabatan;
+use App\Models\JadwalShift;
 use App\Models\Karyawan;
 use App\Models\MasterPtkp;
+use App\Models\PengajuanCuti;
 use App\Models\PenggunaSistem;
 use App\Models\SaldoCuti;
+use App\Models\SlipGaji;
 use App\Models\UnitOrganisasi;
 use App\Support\DatabaseErrorParser;
+use App\Support\QrBadgeService;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rules\Password;
 use Illuminate\View\View;
 
 class KaryawanController extends Controller
@@ -40,16 +45,89 @@ class KaryawanController extends Controller
             ->withQueryString();
 
         $units = UnitOrganisasi::where('status_aktif', 1)->orderBy('kode_unit')->get();
-        $jabatans = Jabatan::orderByDesc('level_jabatan')->get();
+        $jabatans = Jabatan::with('unit')->orderByDesc('level_jabatan')->get();
         $ptkps = MasterPtkp::orderBy('nilai_tahunan')->get();
+        $nextNik = $this->generateNextNik();
 
-        return view('master.karyawan.index', compact('karyawans', 'units', 'jabatans', 'ptkps', 'search', 'unitId', 'status'));
+        return view('master.karyawan.index', compact('karyawans', 'units', 'jabatans', 'ptkps', 'search', 'unitId', 'status', 'nextNik'));
+    }
+
+    public function show(Request $request, Karyawan $karyawan): View
+    {
+        return $this->renderProfile($request->user(), $karyawan);
+    }
+
+    public function selfProfile(Request $request): View
+    {
+        $user = $request->user();
+        $karyawan = Karyawan::findOrFail($user->karyawan_id);
+
+        return $this->renderProfile($user, $karyawan);
+    }
+
+    private function renderProfile(PenggunaSistem $viewer, Karyawan $karyawan): View
+    {
+        $karyawan->load(['unit', 'jabatan', 'ptkp', 'akun', 'polaJadwal.shift']);
+
+        $saldoCuti = SaldoCuti::where('karyawan_id', $karyawan->karyawan_id)
+            ->orderByDesc('tahun')
+            ->first();
+
+        $bulanIni = now()->format('Y-m');
+        $absensiBulanIni = JadwalShift::with(['shift', 'absensi'])
+            ->where('karyawan_id', $karyawan->karyawan_id)
+            ->where('tanggal_kerja', 'like', "{$bulanIni}%")
+            ->orderByDesc('tanggal_kerja')
+            ->get();
+
+        $cutiTerbaru = PengajuanCuti::with('jenisCuti')
+            ->where('karyawan_id', $karyawan->karyawan_id)
+            ->orderByDesc('created_at')
+            ->limit(5)
+            ->get();
+
+        $slipTerbaru = SlipGaji::with('periode')
+            ->where('karyawan_id', $karyawan->karyawan_id)
+            ->orderByDesc('slip_id')
+            ->limit(6)
+            ->get();
+
+        $qrSvg = QrBadgeService::pngDataUri($karyawan);
+
+        return view('master.karyawan.show', compact(
+            'viewer',
+            'karyawan',
+            'saldoCuti',
+            'absensiBulanIni',
+            'cutiTerbaru',
+            'slipTerbaru',
+            'qrSvg'
+        ));
+    }
+
+    private function generateNextNik(): string
+    {
+        $tahun = date('Y');
+        $prefix = "EMP-{$tahun}-";
+
+        $lastNik = Karyawan::where('nik_karyawan', 'like', "{$prefix}%")
+            ->orderByDesc('nik_karyawan')
+            ->value('nik_karyawan');
+
+        $nextNumber = 1;
+        if ($lastNik && preg_match('/(\d+)$/', $lastNik, $m)) {
+            $nextNumber = ((int) $m[1]) + 1;
+        } else {
+            $nextNumber = ((int) Karyawan::max('karyawan_id')) + 1;
+        }
+
+        return $prefix . str_pad((string) $nextNumber, 4, '0', STR_PAD_LEFT);
     }
 
     public function store(Request $request): RedirectResponse
     {
         $rules = [
-            'nik_karyawan' => ['required', 'string', 'max:20'],
+            'nik_karyawan' => ['nullable', 'string', 'max:20'],
             'no_ktp' => ['required', 'string', 'size:16'],
             'npwp' => ['nullable', 'string', 'max:20'],
             'no_rekening' => ['required', 'string', 'max:30'],
@@ -67,11 +145,14 @@ class KaryawanController extends Controller
 
         if ($request->boolean('buat_akun')) {
             $rules['username'] = ['required', 'string', 'max:50', 'alpha_dash', 'unique:pengguna_sistem,username'];
-            $rules['password'] = ['required', 'string', 'min:6'];
+            $rules['password'] = ['required', 'string', Password::min(8)->letters()->numbers()];
             $rules['peran'] = ['required', 'in:KARYAWAN,MANAJER_UNIT,HR_ADMIN'];
         }
 
         $data = $request->validate($rules);
+        if (blank($data['nik_karyawan'] ?? null)) {
+            $data['nik_karyawan'] = $this->generateNextNik();
+        }
 
         try {
             $karyawan = DB::transaction(function () use ($data, $request) {
@@ -202,7 +283,7 @@ class KaryawanController extends Controller
 
         $data = $request->validate([
             'username' => ['required', 'string', 'max:50', 'alpha_dash', 'unique:pengguna_sistem,username'],
-            'password' => ['required', 'string', 'min:6'],
+            'password' => ['required', 'string', Password::min(8)->letters()->numbers()],
             'peran' => ['required', 'in:KARYAWAN,MANAJER_UNIT,HR_ADMIN'],
         ]);
 

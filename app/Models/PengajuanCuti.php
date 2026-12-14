@@ -19,6 +19,7 @@ class PengajuanCuti extends Model
         'tanggal_selesai',
         'jumlah_hari',
         'alasan',
+        'lampiran_surat_sakit',
         'status_pengajuan',
         'disetujui_oleh',
         'waktu_persetujuan',

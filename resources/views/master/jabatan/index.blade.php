@@ -2,10 +2,10 @@
     <div class="space-y-6" x-data="{
         editModal: false,
         editUrl: '',
-        form: { nama_jabatan: '', level_jabatan: 1, gaji_min: 0, gaji_max: 0, tunjangan_jabatan: 0 },
+        form: { unit_id: '', nama_jabatan: '', level_jabatan: 1, gaji_min: 0, gaji_max: 0, tunjangan_jabatan: 0 },
         openEdit(url, data) {
             this.editUrl = url;
-            this.form = { ...data };
+            this.form = { ...data, unit_id: data.unit_id ?? '' };
             this.editModal = true;
         }
     }">
@@ -30,6 +30,14 @@
                     <div>
                         <label for="nama_jabatan" class="mb-1 block text-xs font-semibold">Nama jabatan</label>
                         <input id="nama_jabatan" name="nama_jabatan" type="text" value="{{ old('nama_jabatan') }}" required class="min-h-[44px] w-full rounded-[10px] border-2 border-[#e5e5e5] px-3 text-sm">
+                    </div>
+
+                    @php
+                        $unitJabatanOpts = ['' => 'Lintas unit / umum'] + $units->mapWithKeys(fn ($u) => [$u->unit_id => "{$u->kode_unit} - {$u->nama_unit}"])->all();
+                    @endphp
+                    <div>
+                        <label class="mb-1 block text-xs font-semibold">Unit organisasi (opsional)</label>
+                        <x-select name="unit_id" :selected="old('unit_id', '')" :options="$unitJabatanOpts" />
                     </div>
 
                     <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -63,7 +71,7 @@
                                 <div class="min-w-0">
                                     <span class="font-mono text-xs font-semibold text-[#525252]">{{ $jab->kode_jabatan }}</span>
                                     <p class="text-sm font-bold text-[#3c3c3c]">{{ $jab->nama_jabatan }}</p>
-                                    <p class="text-xs text-[#777777]">Level {{ $jab->level_jabatan }} · {{ $jab->karyawan_count }} karyawan</p>
+                                    <p class="text-xs text-[#777777]">Level {{ $jab->level_jabatan }} · {{ $jab->karyawan_count }} karyawan · {{ $jab->unit?->nama_unit ?? 'Lintas unit' }}</p>
                                 </div>
                             </div>
                             <div class="rounded-[8px] border border-[#e5e5e5] bg-white p-2.5 text-xs space-y-1">
@@ -79,6 +87,7 @@
                             <div class="grid grid-cols-2 gap-2 pt-1">
                                 <button type="button"
                                         @click="openEdit({{ Js::from(route('master.jabatan.update', $jab)) }}, {{ Js::from([
+                                            'unit_id' => $jab->unit_id,
                                             'nama_jabatan' => $jab->nama_jabatan,
                                             'level_jabatan' => (int) $jab->level_jabatan,
                                             'gaji_min' => (int) $jab->gaji_min,
@@ -122,7 +131,7 @@
                                     <td class="py-3 pr-3 font-mono text-xs font-semibold">{{ $jab->kode_jabatan }}</td>
                                     <td class="py-3 pr-3">
                                         <p class="font-semibold text-[#3c3c3c]">{{ $jab->nama_jabatan }}</p>
-                                        <p class="text-xs text-[#777777]">Level {{ $jab->level_jabatan }} · {{ $jab->karyawan_count }} karyawan</p>
+                                        <p class="text-xs text-[#777777]">Level {{ $jab->level_jabatan }} · {{ $jab->karyawan_count }} karyawan · {{ $jab->unit?->nama_unit ?? 'Lintas unit' }}</p>
                                     </td>
                                     <td class="py-3 pr-3 text-right font-mono text-xs tabular-nums">
                                         Rp {{ number_format((float) $jab->gaji_min, 0, ',', '.') }} – {{ number_format((float) $jab->gaji_max, 0, ',', '.') }}
@@ -134,6 +143,7 @@
                                         <div class="inline-flex gap-1.5">
                                             <button type="button"
                                                     @click="openEdit({{ Js::from(route('master.jabatan.update', $jab)) }}, {{ Js::from([
+                                                        'unit_id' => $jab->unit_id,
                                                         'nama_jabatan' => $jab->nama_jabatan,
                                                         'level_jabatan' => (int) $jab->level_jabatan,
                                                         'gaji_min' => (int) $jab->gaji_min,
@@ -234,6 +244,10 @@
                     <div>
                         <label class="mb-1 block text-xs font-semibold">Nama jabatan</label>
                         <input name="nama_jabatan" type="text" x-model="form.nama_jabatan" required class="min-h-[44px] w-full rounded-[10px] border-2 border-[#e5e5e5] px-3 text-sm">
+                    </div>
+                    <div>
+                        <label class="mb-1 block text-xs font-semibold">Unit organisasi (opsional)</label>
+                        <x-select name="unit_id" alpineModel="form.unit_id" :options="$unitJabatanOpts" />
                     </div>
                     <div>
                         <label class="mb-1 block text-xs font-semibold">Level jabatan</label>

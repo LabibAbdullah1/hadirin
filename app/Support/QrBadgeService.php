@@ -50,7 +50,12 @@ class QrBadgeService
                 ->first();
         }
 
-        // Input manual sederhana pada Kiosk Pos: ID karyawan (mis. 11) atau NIK dengan/tanpa tanda hubung (mis. EMP20260011).
+        // Di production, hanya token bertanda tangan HMAC yang diterima pada pemindaian Kiosk (SEC-03).
+        if (app()->environment('production')) {
+            return null;
+        }
+
+        // Input manual sederhana pada Kiosk Pos (lokal/uji): ID karyawan (mis. 11) atau NIK dengan/tanpa tanda hubung (mis. EMP20260011).
         $normalized = strtoupper(str_replace(['-', ' '], '', $input));
 
         return Karyawan::with(['unit', 'jabatan'])

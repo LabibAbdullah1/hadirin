@@ -1,7 +1,33 @@
 <x-layouts.app title="Data Karyawan">
+    @php
+        $filterUnitOpts = ['' => 'Semua unit'] + $units->mapWithKeys(fn ($u) => [$u->unit_id => $u->nama_unit])->all();
+        $unitOpts = $units->mapWithKeys(fn ($u) => [$u->unit_id => $u->nama_unit])->all();
+        $jabatanCreateOpts = $jabatans->mapWithKeys(fn ($j) => [
+            $j->jabatan_id => $j->nama_jabatan . ' (' . number_format((float) $j->gaji_min / 1000000, 1) . '–' . number_format((float) $j->gaji_max / 1000000, 1) . ' jt)',
+        ])->all();
+        $jabatanEditOpts = $jabatans->mapWithKeys(fn ($j) => [$j->jabatan_id => $j->nama_jabatan])->all();
+        $jabatanMeta = $jabatans->map(fn ($j) => [
+            'id' => (int) $j->jabatan_id,
+            'unit_id' => $j->unit_id ? (int) $j->unit_id : null,
+            'nama' => $j->nama_jabatan,
+            'gaji_min' => (int) $j->gaji_min,
+            'gaji_max' => (int) $j->gaji_max,
+        ])->values()->all();
+        $ptkpCreateOpts = $ptkps->mapWithKeys(fn ($p) => [$p->kode_ptkp => "{$p->kode_ptkp} - {$p->deskripsi}"])->all();
+        $ptkpEditOpts = $ptkps->mapWithKeys(fn ($p) => [$p->kode_ptkp => $p->kode_ptkp])->all();
+        $statusFilterOpts = ['' => 'Semua status', 'AKTIF' => 'AKTIF', 'CUTI_PANJANG' => 'CUTI_PANJANG', 'NONAKTIF' => 'NONAKTIF'];
+        $statusEditOpts = ['AKTIF' => 'AKTIF', 'CUTI_PANJANG' => 'CUTI_PANJANG', 'NONAKTIF' => 'NONAKTIF'];
+        $peranOpts = ['KARYAWAN' => 'KARYAWAN', 'MANAJER_UNIT' => 'MANAJER_UNIT', 'HR_ADMIN' => 'HR_ADMIN'];
+        $defaultUnitId = (int) old('unit_id', $units->first()?->unit_id);
+        $defaultJabatan = $jabatans->firstWhere('jabatan_id', old('jabatan_id')) ?? $jabatans->first();
+    @endphp
     <div class="space-y-6" x-data="{
         showCreate: {{ old('nik_karyawan') ? 'true' : 'false' }},
         buatAkun: {{ old('buat_akun', true) ? 'true' : 'false' }},
+        jabatanList: {{ Js::from($jabatanMeta) }},
+        createUnitId: {{ $defaultUnitId }},
+        createJabatanId: {{ (int) ($defaultJabatan?->jabatan_id ?? 0) }},
+        createGaji: {{ (int) old('gaji_pokok', $defaultJabatan?->gaji_min ?? 5000000) }},
         editModal: false,
         editUrl: '',
         form: {
@@ -18,6 +44,47 @@
         akunModal: false,
         akunUrl: '',
         akunNama: '',
+        jabatansForUnit(unitId) {
+            const uid = Number(unitId);
+            const matched = this.jabatanList.filter(j => j.unit_id === uid || j.unit_id === null);
+            return matched.length > 0 ? matched : this.jabatanList;
+        },
+        jabatanInfo(jabId) {
+            return this.jabatanList.find(j => j.id === Number(jabId)) || null;
+        },
+        formatRp(n) {
+            return 'Rp ' + Number(n || 0).toLocaleString('id-ID');
+        },
+        onCreateUnitChange() {
+            const opts = this.jabatansForUnit(this.createUnitId);
+            if (opts.length && !opts.some(j => j.id === Number(this.createJabatanId))) {
+                this.createJabatanId = opts[0].id;
+            }
+            this.onCreateJabatanChange();
+        },
+        onCreateJabatanChange() {
+            const info = this.jabatanInfo(this.createJabatanId);
+            if (!info) return;
+            const g = Number(this.createGaji || 0);
+            if (g < info.gaji_min || g > info.gaji_max) {
+                this.createGaji = info.gaji_min;
+            }
+        },
+        onEditUnitChange() {
+            const opts = this.jabatansForUnit(this.form.unit_id);
+            if (opts.length && !opts.some(j => j.id === Number(this.form.jabatan_id))) {
+                this.form.jabatan_id = opts[0].id;
+            }
+            this.onEditJabatanChange();
+        },
+        onEditJabatanChange() {
+            const info = this.jabatanInfo(this.form.jabatan_id);
+            if (!info) return;
+            const g = Number(this.form.gaji_pokok || 0);
+            if (g < info.gaji_min || g > info.gaji_max) {
+                this.form.gaji_pokok = info.gaji_min;
+            }
+        },
         openEdit(url, data) {
             this.editUrl = url;
             this.form = { ...data };
@@ -29,19 +96,6 @@
             this.akunModal = true;
         }
     }">
-        @php
-            $filterUnitOpts = ['' => 'Semua unit'] + $units->mapWithKeys(fn ($u) => [$u->unit_id => $u->nama_unit])->all();
-            $unitOpts = $units->mapWithKeys(fn ($u) => [$u->unit_id => $u->nama_unit])->all();
-            $jabatanCreateOpts = $jabatans->mapWithKeys(fn ($j) => [
-                $j->jabatan_id => $j->nama_jabatan . ' (' . number_format((float) $j->gaji_min / 1000000, 1) . '–' . number_format((float) $j->gaji_max / 1000000, 1) . ' jt)',
-            ])->all();
-            $jabatanEditOpts = $jabatans->mapWithKeys(fn ($j) => [$j->jabatan_id => $j->nama_jabatan])->all();
-            $ptkpCreateOpts = $ptkps->mapWithKeys(fn ($p) => [$p->kode_ptkp => "{$p->kode_ptkp} - {$p->deskripsi}"])->all();
-            $ptkpEditOpts = $ptkps->mapWithKeys(fn ($p) => [$p->kode_ptkp => $p->kode_ptkp])->all();
-            $statusFilterOpts = ['' => 'Semua status', 'AKTIF' => 'AKTIF', 'CUTI_PANJANG' => 'CUTI_PANJANG', 'NONAKTIF' => 'NONAKTIF'];
-            $statusEditOpts = ['AKTIF' => 'AKTIF', 'CUTI_PANJANG' => 'CUTI_PANJANG', 'NONAKTIF' => 'NONAKTIF'];
-            $peranOpts = ['KARYAWAN' => 'KARYAWAN', 'MANAJER_UNIT' => 'MANAJER_UNIT', 'HR_ADMIN' => 'HR_ADMIN'];
-        @endphp
 
         <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <form method="GET" class="flex flex-1 flex-wrap items-center gap-2">
@@ -64,8 +118,9 @@
                 <form method="POST" action="{{ route('master.karyawan.store') }}" class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                     @csrf
                     <div>
-                        <label class="mb-1 block text-xs font-semibold">NIK karyawan</label>
-                        <input name="nik_karyawan" type="text" value="{{ old('nik_karyawan') }}" required class="min-h-[44px] w-full rounded-[10px] border-2 border-[#e5e5e5] px-3 text-sm font-mono" placeholder="EMP-2026-0041">
+                        <label class="mb-1 block text-xs font-semibold">NIK karyawan (otomatis)</label>
+                        <input name="nik_karyawan" type="text" value="{{ old('nik_karyawan', $nextNik) }}" class="min-h-[44px] w-full rounded-[10px] border-2 border-[#e5e5e5] px-3 text-sm font-mono" placeholder="{{ $nextNik }}">
+                        <p class="mt-0.5 text-[11px] text-[#777777]">Nomor urut berikutnya otomatis; kosongkan untuk auto-generate.</p>
                     </div>
                     <div>
                         <label class="mb-1 block text-xs font-semibold">No. KTP (16 digit)</label>
@@ -101,11 +156,15 @@
                     </div>
                     <div>
                         <label class="mb-1 block text-xs font-semibold">Unit organisasi</label>
-                        <x-select name="unit_id" :selected="old('unit_id', $units->first()?->unit_id)" :options="$unitOpts" />
+                        <x-select name="unit_id" alpineModel="createUnitId" onChange="onCreateUnitChange()" :options="$unitOpts" />
                     </div>
                     <div>
-                        <label class="mb-1 block text-xs font-semibold">Jabatan</label>
-                        <x-select name="jabatan_id" :selected="old('jabatan_id', $jabatans->first()?->jabatan_id)" :options="$jabatanCreateOpts" />
+                        <label class="mb-1 block text-xs font-semibold">Jabatan (sinkron unit)</label>
+                        <x-select name="jabatan_id"
+                                  alpineModel="createJabatanId"
+                                  alpineOptions="jabatansForUnit(createUnitId).map(j => ({ value: String(j.id), label: j.nama + ' (' + formatRp(j.gaji_min) + '–' + formatRp(j.gaji_max) + ')' }))"
+                                  onChange="onCreateJabatanChange()"
+                                  :searchable="true" />
                     </div>
                     <div>
                         <label class="mb-1 block text-xs font-semibold">Status PTKP</label>
@@ -113,7 +172,11 @@
                     </div>
                     <div>
                         <label class="mb-1 block text-xs font-semibold">Gaji pokok (Rp)</label>
-                        <input name="gaji_pokok" type="number" min="1" value="{{ old('gaji_pokok', 5000000) }}" required class="min-h-[44px] w-full rounded-[10px] border-2 border-[#e5e5e5] px-3 text-sm font-mono tabular-nums">
+                        <input name="gaji_pokok" type="number" x-model.number="createGaji"
+                               :min="jabatanInfo(createJabatanId)?.gaji_min || 1"
+                               :max="jabatanInfo(createJabatanId)?.gaji_max || ''"
+                               required class="min-h-[44px] w-full rounded-[10px] border-2 border-[#e5e5e5] px-3 text-sm font-mono tabular-nums">
+                        <p class="mt-0.5 text-[11px] text-[#0369a1]" x-show="jabatanInfo(createJabatanId)" x-text="'Rentang jabatan: ' + formatRp(jabatanInfo(createJabatanId)?.gaji_min) + ' – ' + formatRp(jabatanInfo(createJabatanId)?.gaji_max)"></p>
                     </div>
 
                     <div class="sm:col-span-2 lg:col-span-4 rounded-[12px] border-2 border-[#e5e5e5] bg-[#f7f7f7] p-4">
@@ -129,9 +192,9 @@
                                        class="min-h-[44px] w-full rounded-[10px] border-2 border-[#e5e5e5] bg-white px-3 text-sm font-mono" placeholder="operator_41">
                             </div>
                             <div>
-                                <label class="mb-1 block text-xs font-semibold">Kata sandi awal (min 6 karakter)</label>
-                                <input name="password" type="password" :required="buatAkun"
-                                       class="min-h-[44px] w-full rounded-[10px] border-2 border-[#e5e5e5] bg-white px-3 text-sm" placeholder="Minimal 6 karakter">
+                                <label class="mb-1 block text-xs font-semibold">Kata sandi awal (min 8 karakter, huruf &amp; angka)</label>
+                                <input name="password" type="password" :required="buatAkun" minlength="8"
+                                       class="min-h-[44px] w-full rounded-[10px] border-2 border-[#e5e5e5] bg-white px-3 text-sm" placeholder="Minimal 8 karakter">
                             </div>
                             <div>
                                 <label class="mb-1 block text-xs font-semibold">Peran sistem</label>
@@ -155,7 +218,7 @@
                         <div class="flex items-start justify-between gap-2">
                             <div class="min-w-0">
                                 <p class="font-mono text-xs font-semibold text-[#525252] tabular-nums">{{ $k->nik_karyawan }}</p>
-                                <p class="truncate text-sm font-bold text-[#3c3c3c]">{{ $k->nama_lengkap }}</p>
+                                <a href="{{ route('master.karyawan.show', $k) }}" class="block truncate text-sm font-bold text-[#0369a1] hover:underline">{{ $k->nama_lengkap }}</a>
                                 <p class="truncate text-xs text-[#777777]">{{ $k->unit->nama_unit }} · {{ $k->jabatan->nama_jabatan }}</p>
                             </div>
                             <x-badge :variant="$k->status_karyawan === 'AKTIF' ? 'green' : ($k->status_karyawan === 'CUTI_PANJANG' ? 'yellow' : 'red')">
@@ -261,7 +324,7 @@
                             <tr>
                                 <td class="py-3 pr-4 font-mono text-xs font-semibold tabular-nums whitespace-nowrap">{{ $k->nik_karyawan }}</td>
                                 <td class="py-3 pr-4">
-                                    <p class="font-semibold text-[#3c3c3c]">{{ $k->nama_lengkap }}</p>
+                                    <a href="{{ route('master.karyawan.show', $k) }}" class="font-semibold text-[#0369a1] hover:underline">{{ $k->nama_lengkap }}</a>
                                     <p class="text-xs text-[#777777]">{{ $k->email_kantor }} · {{ $k->kode_ptkp }}</p>
                                 </td>
                                 <td class="py-3 pr-4">
@@ -312,6 +375,10 @@
                                 </td>
                                 <td class="py-3 pl-3 text-right whitespace-nowrap">
                                     <div class="inline-flex items-center justify-end gap-1.5">
+                                        <a href="{{ route('master.karyawan.show', $k) }}"
+                                           class="inline-flex min-h-[36px] items-center rounded-[8px] border border-[#e5e5e5] bg-[#f7f7f7] px-2.5 text-xs font-semibold text-[#3c3c3c] hover:border-[#58cc02]">
+                                            Profil
+                                        </a>
                                         <button type="button"
                                                 @click="openEdit({{ Js::from(route('master.karyawan.update', $k)) }}, {{ Js::from([
                                                     'nama_lengkap' => $k->nama_lengkap,
@@ -381,8 +448,8 @@
                         <input name="username" type="text" required class="min-h-[44px] w-full rounded-[10px] border-2 border-[#e5e5e5] px-3 text-sm font-mono" placeholder="operator_baru">
                     </div>
                     <div>
-                        <label class="mb-1 block text-xs font-semibold">Kata sandi (min 6 karakter)</label>
-                        <input name="password" type="password" required minlength="6" class="min-h-[44px] w-full rounded-[10px] border-2 border-[#e5e5e5] px-3 text-sm">
+                        <label class="mb-1 block text-xs font-semibold">Kata sandi (min 8 karakter, huruf &amp; angka)</label>
+                        <input name="password" type="password" required minlength="8" class="min-h-[44px] w-full rounded-[10px] border-2 border-[#e5e5e5] px-3 text-sm">
                     </div>
                     <div>
                         <label class="mb-1 block text-xs font-semibold">Peran sistem</label>
@@ -424,11 +491,15 @@
                     </div>
                     <div>
                         <label class="mb-1 block text-xs font-semibold">Unit organisasi</label>
-                        <x-select name="unit_id" alpineModel="form.unit_id" :options="$unitOpts" />
+                        <x-select name="unit_id" alpineModel="form.unit_id" onChange="onEditUnitChange()" :options="$unitOpts" />
                     </div>
                     <div>
-                        <label class="mb-1 block text-xs font-semibold">Jabatan</label>
-                        <x-select name="jabatan_id" alpineModel="form.jabatan_id" :options="$jabatanEditOpts" />
+                        <label class="mb-1 block text-xs font-semibold">Jabatan (sinkron unit)</label>
+                        <x-select name="jabatan_id"
+                                  alpineModel="form.jabatan_id"
+                                  alpineOptions="jabatansForUnit(form.unit_id).map(j => ({ value: String(j.id), label: j.nama + ' (' + formatRp(j.gaji_min) + '–' + formatRp(j.gaji_max) + ')' }))"
+                                  onChange="onEditJabatanChange()"
+                                  :searchable="true" />
                     </div>
                     <div>
                         <label class="mb-1 block text-xs font-semibold">Status PTKP</label>
@@ -444,7 +515,11 @@
                     </div>
                     <div>
                         <label class="mb-1 block text-xs font-semibold">Gaji pokok (Rp)</label>
-                        <input name="gaji_pokok" type="number" min="1" x-model="form.gaji_pokok" required class="min-h-[44px] w-full rounded-[10px] border-2 border-[#e5e5e5] px-3 text-sm font-mono tabular-nums">
+                        <input name="gaji_pokok" type="number" x-model.number="form.gaji_pokok"
+                               :min="jabatanInfo(form.jabatan_id)?.gaji_min || 1"
+                               :max="jabatanInfo(form.jabatan_id)?.gaji_max || ''"
+                               required class="min-h-[44px] w-full rounded-[10px] border-2 border-[#e5e5e5] px-3 text-sm font-mono tabular-nums">
+                        <p class="mt-0.5 text-[11px] text-[#0369a1]" x-show="jabatanInfo(form.jabatan_id)" x-text="'Rentang jabatan: ' + formatRp(jabatanInfo(form.jabatan_id)?.gaji_min) + ' – ' + formatRp(jabatanInfo(form.jabatan_id)?.gaji_max)"></p>
                     </div>
                     <div class="sm:col-span-2 mt-2 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
                         <x-button type="button" variant="secondary" class="w-full sm:w-auto" @click="editModal = false">Batal</x-button>

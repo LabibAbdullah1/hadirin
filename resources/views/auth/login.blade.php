@@ -103,6 +103,7 @@
                     </x-button>
                 </form>
 
+                @if (app()->environment(['local', 'testing']))
                 <div class="mt-6 border-t-2 border-[#e5e5e5] pt-5">
                     <div class="mb-2.5 flex items-center justify-between gap-2">
                         <p class="text-xs font-bold text-[#3c3c3c]">Akun uji (klik untuk isi otomatis)</p>
@@ -137,12 +138,13 @@
                             <x-badge variant="blue">KARYAWAN</x-badge>
                         </button>
                     </div>
+                </div>
+                @endif
 
-                    <div class="mt-4 border-t border-[#e5e5e5] pt-3 text-center">
-                        <a href="{{ route('kiosk.index') }}" class="inline-flex min-h-[36px] items-center justify-center text-xs font-semibold text-[#0284c7] hover:underline">
-                            Buka Terminal Kiosk QR Pos Pabrik (PIN Pos)
-                        </a>
-                    </div>
+                <div class="mt-4 border-t border-[#e5e5e5] pt-3 text-center">
+                    <a href="{{ route('kiosk.index') }}" class="inline-flex min-h-[36px] items-center justify-center text-xs font-semibold text-[#0284c7] hover:underline">
+                        Buka Terminal Kiosk QR Pos Pabrik (PIN Pos)
+                    </a>
                 </div>
             </x-card>
         </div>

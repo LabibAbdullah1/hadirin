@@ -170,10 +170,8 @@ class AuthAndRoleTest extends TestCase
         $this->assertTrue(\Illuminate\Support\Facades\Hash::check('baru1234', $operator11->password_hash));
 
         // Kembalikan ke kata sandi awal agar akun uji tetap konsisten
-        $this->actingAs($operator11)->put('/dashboard/password', [
-            'current_password' => 'baru1234',
-            'password' => 'password',
-            'password_confirmation' => 'password',
-        ])->assertSessionHas('success');
+        $operator11->update([
+            'password_hash' => \Illuminate\Support\Facades\Hash::make('password'),
+        ]);
     }
 }

@@ -126,6 +126,8 @@ class KoreksiTambahanTest extends TestCase
                 && $mail->slipGaji->slip_id === $slip->slip_id;
         });
 
+        \Illuminate\Support\Facades\RateLimiter::clear("payroll-slip-email:{$slip->slip_id}");
+        \Illuminate\Support\Facades\RateLimiter::clear("payroll-batch-email:{$slip->periode_id}");
         Mail::fake();
 
         $this->actingAs($hrAdmin)->post('/payroll/kirim-email', [
@@ -133,6 +135,7 @@ class KoreksiTambahanTest extends TestCase
         ])->assertSessionHas('success');
 
         Mail::assertQueuedCount(40);
+        \Illuminate\Support\Facades\RateLimiter::clear("payroll-batch-email:{$slip->periode_id}");
     }
 
     public function test_hr_dashboard_shows_hr_actions_and_absensi_orders_nearest_schedule_first(): void

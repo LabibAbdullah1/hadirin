@@ -37,12 +37,25 @@
         </div>
     @else
         <script src="{{ asset('vendor/html5-qrcode/html5-qrcode.min.js') }}"></script>
+        <style>
+            #qr-reader {
+                aspect-ratio: 4 / 3;
+                max-height: 360px;
+            }
+            #qr-reader video {
+                width: 100% !important;
+                height: 100% !important;
+                object-fit: cover !important;
+                border-radius: 10px;
+            }
+        </style>
 
         <div class="w-full max-w-4xl space-y-6"
              x-data="{
                  mode: 'MASUK',
                  manualToken: '',
                  busy: false,
+                 testWithoutShift: false,
                  cameraActive: false,
                  cameras: [],
                  selectedCameraId: '',
@@ -117,6 +130,36 @@
                          this.cameraActive = false;
                      }
                  },
+                 playFeedback(ok) {
+                     try {
+                         if (navigator.vibrate) {
+                             navigator.vibrate(ok ? 100 : [80, 60, 80]);
+                         }
+                         const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                         if (!AudioCtx) return;
+                         const ctx = new AudioCtx();
+                         const osc = ctx.createOscillator();
+                         const gain = ctx.createGain();
+                         osc.connect(gain);
+                         gain.connect(ctx.destination);
+                         if (ok) {
+                             osc.type = 'sine';
+                             osc.frequency.setValueAtTime(1200, ctx.currentTime);
+                             gain.gain.setValueAtTime(0.25, ctx.currentTime);
+                             gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.18);
+                             osc.start();
+                             osc.stop(ctx.currentTime + 0.18);
+                         } else {
+                             osc.type = 'triangle';
+                             osc.frequency.setValueAtTime(260, ctx.currentTime);
+                             osc.frequency.setValueAtTime(190, ctx.currentTime + 0.12);
+                             gain.gain.setValueAtTime(0.3, ctx.currentTime);
+                             gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.28);
+                             osc.start();
+                             osc.stop(ctx.currentTime + 0.28);
+                         }
+                     } catch (_) {}
+                 },
                  async submitScan(token) {
                      const clean = String(token || '').trim();
                      if (!clean || this.busy) return;
@@ -129,16 +172,22 @@
                                  'Accept': 'application/json',
                                  'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content
                              },
-                             body: JSON.stringify({ qr_token: clean, mode: this.mode })
+                             body: JSON.stringify({
+                                 qr_token: clean,
+                                 mode: this.mode,
+                                 test_without_shift: this.testWithoutShift
+                             })
                          });
                          const data = await res.json();
                          this.lastResult = data;
                          this.manualToken = '';
+                         this.playFeedback(Boolean(data.ok));
                          if (data.ok) {
                              this.recentScans.unshift({ ...data, id: Date.now() });
                              if (this.recentScans.length > 6) this.recentScans.pop();
                          }
                      } catch (err) {
+                         this.playFeedback(false);
                          this.lastResult = { ok: false, message: 'Gagal terhubung ke server absensi.' };
                      } finally {
                          setTimeout(() => {
@@ -182,6 +231,18 @@
                 </button>
             </div>
 
+            @if (app()->environment('local'))
+                <div class="flex flex-col gap-2 rounded-[12px] border-2 border-[#ffc800] bg-[#ffc800]/15 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+                    <label class="flex cursor-pointer items-center gap-2.5 text-xs font-bold text-[#3c3c3c]">
+                        <input type="checkbox" x-model="testWithoutShift" class="h-4 w-4 accent-[#58cc02]">
+                        <span>Mode Uji QR Lokal (tanpa wajib jadwal shift)</span>
+                    </label>
+                    <p class="text-[11px] text-[#525252]">
+                        Centang untuk tes scan berhasil &amp; suara <em>tiit</em> tanpa jadwal shift. Lepas centang untuk tes penolakan &amp; suara gagal.
+                    </p>
+                </div>
+            @endif
+
             <template x-if="lastResult">
                 <div class="rounded-[12px] border-2 p-4 text-sm font-semibold"
                      :class="lastResult.ok ? 'border-[#58cc02] bg-[#58cc02]/15 text-[#1f3b00]' : 'border-[#ff4b4b] bg-[#fef2f2] text-[#991b1b]'">
@@ -195,11 +256,10 @@
                         <h3 class="text-sm font-bold text-[#3c3c3c]">Pemindai Kamera</h3>
                         <div class="flex flex-wrap items-center gap-2">
                             <template x-if="cameras.length > 1 && !cameraActive">
-                                <select x-model="selectedCameraId" class="min-h-[38px] max-w-[160px] rounded-[8px] border-2 border-[#e5e5e5] bg-white px-2 text-xs">
-                                    <template x-for="cam in cameras" :key="cam.id">
-                                        <option :value="cam.id" x-text="cam.label || 'Kamera'"></option>
-                                    </template>
-                                </select>
+                                <x-select width="w-44"
+                                          alpineModel="selectedCameraId"
+                                          alpineOptions="cameras.map(c => ({ value: String(c.id), label: c.label || 'Kamera' }))"
+                                          :searchable="false" />
                             </template>
                             <button type="button" x-show="!cameraActive" @click="startCamera()"
                                     class="min-h-[38px] rounded-[8px] border-b-2 border-[#46a302] bg-[#58cc02] px-3 text-xs font-semibold text-[#1f3b00]">

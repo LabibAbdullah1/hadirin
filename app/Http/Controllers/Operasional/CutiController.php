@@ -13,7 +13,9 @@ use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class CutiController extends Controller
 {
@@ -51,6 +53,7 @@ class CutiController extends Controller
             'tanggal_mulai' => ['required', 'date'],
             'tanggal_selesai' => ['required', 'date', 'after_or_equal:tanggal_mulai'],
             'alasan' => ['required', 'string', 'max:500'],
+            'lampiran_surat_sakit' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:2048'],
         ]);
 
         $targetKaryawanId = $user->isHrAdmin() && ! empty($data['karyawan_id'])
@@ -63,6 +66,20 @@ class CutiController extends Controller
 
         // Hitung jumlah hari di server agar saldo cuti tidak bisa dimanipulasi dari input klien.
         $jumlahHari = Carbon::parse($data['tanggal_mulai'])->diffInDays(Carbon::parse($data['tanggal_selesai'])) + 1;
+        $jenis = JenisCuti::findOrFail($data['jenis_cuti_id']);
+        $isSakit = str_contains(strtoupper($jenis->kode_cuti . ' ' . $jenis->nama_cuti), 'SKT')
+            || str_contains(strtoupper($jenis->nama_cuti), 'SAKIT');
+
+        if ($isSakit && $jumlahHari > 1 && ! $request->hasFile('lampiran_surat_sakit')) {
+            return back()->withInput()->withErrors([
+                'lampiran_surat_sakit' => 'Cuti sakit lebih dari 1 hari wajib melampirkan surat keterangan dokter (PDF/JPG/PNG, maks. 2 MB).',
+            ]);
+        }
+
+        $lampiranPath = null;
+        if ($request->hasFile('lampiran_surat_sakit')) {
+            $lampiranPath = $request->file('lampiran_surat_sakit')->store('surat-sakit', 'local');
+        }
 
         try {
             PengajuanCuti::create([
@@ -72,13 +89,32 @@ class CutiController extends Controller
                 'tanggal_selesai' => $data['tanggal_selesai'],
                 'jumlah_hari' => $jumlahHari,
                 'alasan' => trim($data['alasan']),
+                'lampiran_surat_sakit' => $lampiranPath,
                 'status_pengajuan' => 'MENUNGGU',
             ]);
 
             return back()->with('success', "Pengajuan cuti selama {$jumlahHari} hari berhasil dikirim.");
         } catch (QueryException $e) {
+            if ($lampiranPath) {
+                Storage::disk('local')->delete($lampiranPath);
+            }
+
             return back()->withInput()->with('error', DatabaseErrorParser::message($e));
         }
+    }
+
+    public function downloadLampiran(Request $request, PengajuanCuti $cuti): StreamedResponse
+    {
+        $user = $request->user();
+        if (! $user->isHrAdmin() && (int) $user->karyawan_id !== (int) $cuti->karyawan_id) {
+            abort(403);
+        }
+
+        if (! $cuti->lampiran_surat_sakit || ! Storage::disk('local')->exists($cuti->lampiran_surat_sakit)) {
+            abort(404, 'Lampiran surat dokter tidak ditemukan.');
+        }
+
+        return Storage::disk('local')->download($cuti->lampiran_surat_sakit);
     }
 
     public function approve(Request $request, PengajuanCuti $cuti): RedirectResponse

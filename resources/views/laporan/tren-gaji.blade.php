@@ -3,12 +3,12 @@
         <x-card padding="p-4">
             <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                    <h2 class="text-sm font-bold text-[#3c3c3c]">Perbandingan antar periode (`LAG() OVER`)</h2>
+                    <h2 class="text-sm font-bold text-[#3c3c3c]">Perbandingan Tren Gaji Antar Periode</h2>
                     <p class="text-xs text-[#777777]">
                         @if ($mode === 'karyawan')
-                            Mode HR Admin: rincian per karyawan (`mysql`).
+                            Tampilan HR Admin: perbandingan rincian gaji bersih per karyawan antar periode.
                         @else
-                            Mode Agregasi Unit: melalui `vw_rekap_gaji_unit` (`mysql_laporan`, patuh AB-8).
+                            Tampilan Ringkasan Unit: perbandingan total gaji bersih per unit kerja antar periode.
                         @endif
                     </p>
                 </div>

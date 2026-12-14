@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Jabatan;
 use App\Models\MasterPtkp;
 use App\Models\TarifPph21;
+use App\Models\UnitOrganisasi;
 use App\Support\DatabaseErrorParser;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
@@ -16,20 +17,23 @@ class JabatanController extends Controller
 {
     public function index(): View
     {
-        $jabatans = Jabatan::withCount('karyawan')
+        $jabatans = Jabatan::with('unit')
+            ->withCount('karyawan')
             ->orderByDesc('level_jabatan')
             ->orderBy('kode_jabatan')
             ->get();
 
+        $units = UnitOrganisasi::where('status_aktif', 1)->orderBy('kode_unit')->get();
         $ptkpList = MasterPtkp::orderBy('nilai_tahunan')->get();
         $tarifList = TarifPph21::orderBy('batas_bawah')->get();
 
-        return view('master.jabatan.index', compact('jabatans', 'ptkpList', 'tarifList'));
+        return view('master.jabatan.index', compact('jabatans', 'units', 'ptkpList', 'tarifList'));
     }
 
     public function store(Request $request): RedirectResponse
     {
         $data = $request->validate([
+            'unit_id' => ['nullable', 'integer', 'exists:unit_organisasi,unit_id'],
             'kode_jabatan' => ['required', 'string', 'max:20'],
             'nama_jabatan' => ['required', 'string', 'max:100'],
             'level_jabatan' => ['required', 'integer', 'min:1', 'max:10'],
@@ -39,6 +43,7 @@ class JabatanController extends Controller
         ]);
 
         try {
+            $data['unit_id'] = $data['unit_id'] ?: null;
             $data['kode_jabatan'] = strtoupper(trim($data['kode_jabatan']));
             Jabatan::create($data);
 
@@ -51,6 +56,7 @@ class JabatanController extends Controller
     public function update(Request $request, Jabatan $jabatan): RedirectResponse
     {
         $data = $request->validate([
+            'unit_id' => ['nullable', 'integer', 'exists:unit_organisasi,unit_id'],
             'nama_jabatan' => ['required', 'string', 'max:100'],
             'level_jabatan' => ['required', 'integer', 'min:1', 'max:10'],
             'gaji_min' => ['required', 'numeric', 'min:1'],
@@ -59,6 +65,7 @@ class JabatanController extends Controller
         ]);
 
         try {
+            $data['unit_id'] = $data['unit_id'] ?: null;
             $jabatan->update($data);
 
             return back()->with('success', 'Data jabatan berhasil diperbarui.');

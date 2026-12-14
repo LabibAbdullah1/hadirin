@@ -11,6 +11,7 @@ use App\Models\PolaJadwalKaryawan;
 use App\Models\SaldoCuti;
 use App\Models\SlipGaji;
 use App\Models\UnitOrganisasi;
+use App\Support\RealtimePayrollEstimator;
 use Carbon\Carbon;
 use Carbon\CarbonPeriod;
 use Illuminate\Http\Request;
@@ -33,9 +34,36 @@ class DashboardController extends Controller
                 'jadwal_hari_ini' => JadwalShift::whereDate('tanggal_kerja', $today)->count(),
                 'hadir_hari_ini' => JadwalShift::whereDate('tanggal_kerja', $today)->where('status_kehadiran', 'HADIR')->count(),
                 'terlambat_hari_ini' => JadwalShift::whereDate('tanggal_kerja', $today)->where('status_kehadiran', 'TERLAMBAT')->count(),
+                'cuti_hari_ini' => JadwalShift::whereDate('tanggal_kerja', $today)->where('status_kehadiran', 'CUTI')->count(),
+                'alpha_hari_ini' => JadwalShift::whereDate('tanggal_kerja', $today)->where('status_kehadiran', 'ALPHA')->count(),
                 'belum_scan_hari_ini' => JadwalShift::whereDate('tanggal_kerja', $today)->where('status_kehadiran', 'TERJADWAL')->count(),
+                'sakit_hari_ini' => PengajuanCuti::where('status_pengajuan', 'DISETUJUI')
+                    ->whereDate('tanggal_mulai', '<=', $today)
+                    ->whereDate('tanggal_selesai', '>=', $today)
+                    ->whereHas('jenisCuti', fn ($q) => $q->where('kode_cuti', 'CT-SKT'))
+                    ->count(),
                 'cuti_menunggu' => PengajuanCuti::where('status_pengajuan', 'MENUNGGU')->count(),
             ];
+
+            $shiftMatrix = DB::table('master_shift as ms')
+                ->leftJoin('jadwal_shift as js', function ($join) use ($today) {
+                    $join->on('ms.shift_id', '=', 'js.shift_id')
+                        ->whereDate('js.tanggal_kerja', $today);
+                })
+                ->groupBy('ms.shift_id', 'ms.kode_shift', 'ms.nama_shift')
+                ->orderBy('ms.shift_id')
+                ->selectRaw("
+                    ms.kode_shift,
+                    ms.nama_shift,
+                    COUNT(js.jadwal_id) AS total_jadwal,
+                    SUM(CASE WHEN js.status_kehadiran = 'HADIR' THEN 1 ELSE 0 END) AS hadir,
+                    SUM(CASE WHEN js.status_kehadiran = 'TERLAMBAT' THEN 1 ELSE 0 END) AS terlambat,
+                    SUM(CASE WHEN js.status_kehadiran = 'TERJADWAL' THEN 1 ELSE 0 END) AS belum_scan,
+                    SUM(CASE WHEN js.status_kehadiran = 'ALPHA' THEN 1 ELSE 0 END) AS alpha
+                ")
+                ->get();
+
+            $realtimePayroll = RealtimePayrollEstimator::forHr();
 
             $latestPeriode = PeriodeGaji::orderByDesc('kode_periode')->first();
             $pendingCuti = PengajuanCuti::with(['karyawan.unit', 'jenisCuti'])
@@ -51,7 +79,7 @@ class DashboardController extends Controller
 
             $recentLogs = LogAktivitasHris::orderByDesc('waktu_log')->limit(5)->get();
 
-            return view('dashboard', compact('user', 'stats', 'latestPeriode', 'pendingCuti', 'jadwalTerdekat', 'recentLogs'));
+            return view('dashboard', compact('user', 'stats', 'shiftMatrix', 'realtimePayroll', 'latestPeriode', 'pendingCuti', 'jadwalTerdekat', 'recentLogs'));
         }
 
         if ($user->isManajerUnit()) {
@@ -130,6 +158,8 @@ class DashboardController extends Controller
             ->orderByDesc('slip_id')
             ->first();
 
-        return view('dashboard', compact('user', 'saldoCuti', 'jadwalPekan', 'pekanMulai', 'pekanSelesai', 'jadwalTerbaru', 'cutiTerbaru', 'slipTerbaru'));
+        $gajiProgress = $karyawanId ? RealtimePayrollEstimator::forEmployee($karyawanId) : null;
+
+        return view('dashboard', compact('user', 'saldoCuti', 'jadwalPekan', 'pekanMulai', 'pekanSelesai', 'jadwalTerbaru', 'cutiTerbaru', 'slipTerbaru', 'gajiProgress'));
     }
 }

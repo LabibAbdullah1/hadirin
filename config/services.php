@@ -35,4 +35,8 @@ return [
         ],
     ],
 
+    'kiosk' => [
+        'pin' => env('KIOSK_PIN'),
+    ],
+
 ];

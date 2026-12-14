@@ -31,6 +31,14 @@ Route::middleware('guest')->group(function () {
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+    Route::get('/profil', [KaryawanController::class, 'selfProfile'])->name('profil.saya');
+    Route::post('/notifikasi/baca', function (\Illuminate\Http\Request $request) {
+        $user = $request->user();
+        $feed = \App\Support\NotificationFeed::forUser($user);
+        \Illuminate\Support\Facades\Cache::put("notif-seen:{$user->user_id}", $feed['signature'], now()->addDays(7));
+
+        return response()->json(['ok' => true]);
+    })->name('notifikasi.baca');
     Route::put('/dashboard/password', [AuthController::class, 'updatePassword'])->name('password.update');
 
     Route::middleware('role:HR_ADMIN')->prefix('master')->name('master.')->group(function () {
@@ -45,6 +53,7 @@ Route::middleware('auth')->group(function () {
         Route::delete('/jabatan/{jabatan}', [JabatanController::class, 'destroy'])->name('jabatan.destroy');
 
         Route::get('/karyawan', [KaryawanController::class, 'index'])->name('karyawan.index');
+        Route::get('/karyawan/{karyawan}', [KaryawanController::class, 'show'])->name('karyawan.show');
         Route::post('/karyawan', [KaryawanController::class, 'store'])->name('karyawan.store');
         Route::put('/karyawan/{karyawan}', [KaryawanController::class, 'update'])->name('karyawan.update');
         Route::patch('/karyawan/{karyawan}/toggle-status', [KaryawanController::class, 'toggleStatus'])->name('karyawan.toggle-status');
@@ -74,6 +83,7 @@ Route::middleware('auth')->group(function () {
 
         Route::get('/cuti', [CutiController::class, 'index'])->name('cuti.index');
         Route::post('/cuti', [CutiController::class, 'store'])->name('cuti.store');
+        Route::get('/cuti/{cuti}/lampiran', [CutiController::class, 'downloadLampiran'])->name('cuti.lampiran');
 
         Route::get('/payroll', [PayrollController::class, 'index'])->name('payroll.index');
         Route::get('/payroll/slip/{slipGaji}', [PayrollController::class, 'showSlip'])->name('payroll.slip');
@@ -84,6 +94,8 @@ Route::middleware('auth')->group(function () {
         Route::get('/absensi/kiosk', fn () => redirect()->route('kiosk.index'))->name('absensi.kiosk');
         Route::post('/cuti/{cuti}/keputusan', [CutiController::class, 'approve'])->name('cuti.approve');
         Route::post('/payroll/periode', [PayrollController::class, 'storePeriode'])->name('payroll.periode.store');
+        Route::put('/payroll/periode/{periode}', [PayrollController::class, 'updatePeriode'])->name('payroll.periode.update');
+        Route::delete('/payroll/periode/{periode}', [PayrollController::class, 'destroyPeriode'])->name('payroll.periode.destroy');
         Route::post('/payroll/proses', [PayrollController::class, 'proses'])->name('payroll.proses');
         Route::get('/payroll/periode/{periode}/export-bank', [PayrollController::class, 'exportBankCsv'])->name('payroll.export-bank');
         Route::post('/payroll/slip/{slipGaji}/email', [PayrollController::class, 'sendEmail'])->name('payroll.slip.email');

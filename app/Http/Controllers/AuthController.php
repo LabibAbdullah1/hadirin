@@ -7,6 +7,8 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Validation\Rules\Password;
 use Illuminate\View\View;
 
 class AuthController extends Controller
@@ -27,16 +29,28 @@ class AuthController extends Controller
             'password' => ['required', 'string'],
         ]);
 
+        $rateKey = 'login:' . strtolower($credentials['username']) . '|' . $request->ip();
+        if (RateLimiter::tooManyAttempts($rateKey, 5)) {
+            $seconds = RateLimiter::availableIn($rateKey);
+
+            return back()
+                ->withInput($request->only('username'))
+                ->withErrors(['username' => "Terlalu banyak percobaan masuk. Coba lagi dalam {$seconds} detik."]);
+        }
+
         $user = PenggunaSistem::where('username', $credentials['username'])
             ->where('is_active', 1)
             ->first();
 
         if (! $user || ! Hash::check($credentials['password'], $user->password_hash)) {
+            RateLimiter::hit($rateKey, 60);
+
             return back()
                 ->withInput($request->only('username'))
                 ->withErrors(['username' => 'Nama pengguna atau kata sandi tidak sesuai.']);
         }
 
+        RateLimiter::clear($rateKey);
         Auth::login($user, $request->boolean('remember'));
         $request->session()->regenerate();
 
@@ -58,7 +72,7 @@ class AuthController extends Controller
     {
         $data = $request->validate([
             'current_password' => ['required', 'string'],
-            'password' => ['required', 'string', 'min:6', 'confirmed'],
+            'password' => ['required', 'string', Password::min(8)->letters()->numbers(), 'confirmed'],
         ]);
 
         $user = $request->user();

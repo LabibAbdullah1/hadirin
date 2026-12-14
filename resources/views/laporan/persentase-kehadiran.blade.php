@@ -3,8 +3,8 @@
         <x-card padding="p-4">
             <form method="GET" class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                    <h2 class="text-sm font-bold text-[#3c3c3c]">Persentase kehadiran per karyawan (CTE)</h2>
-                    <p class="text-xs text-[#777777]">Sumber data `vw_rekap_absensi_harian` & `vw_karyawan_publik` (`mysql_laporan`).</p>
+                    <h2 class="text-sm font-bold text-[#3c3c3c]">Persentase Kehadiran Karyawan</h2>
+                    <p class="text-xs text-[#777777]">Ringkasan tingkat kehadiran, keterlambatan, cuti, dan ketidakhadiran karyawan setiap bulan.</p>
                 </div>
                 <div class="flex flex-wrap gap-2">
                     <input name="q" type="search" value="{{ $search }}" placeholder="Cari nama atau NIK" class="min-h-[44px] rounded-[10px] border-2 border-[#e5e5e5] bg-white px-3 text-sm">

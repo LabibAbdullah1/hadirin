@@ -13,14 +13,19 @@
                 <h2 class="text-base font-bold text-[#3c3c3c]">Ajukan cuti baru</h2>
                 <p class="mt-1 text-xs text-[#777777]">Saldo dan tumpang tindih tanggal divalidasi langsung oleh trigger database.</p>
 
-                <form method="POST" action="{{ route('cuti.store') }}" class="mt-4 space-y-3.5"
+                <form method="POST" action="{{ route('cuti.store') }}" enctype="multipart/form-data" class="mt-4 space-y-3.5"
                       x-data="{
                           mulai: '{{ old('tanggal_mulai', '2026-11-25') }}',
                           selesai: '{{ old('tanggal_selesai', '2026-11-26') }}',
+                          jenisId: '{{ old('jenis_cuti_id', $jenisCuti->first()?->jenis_cuti_id) }}',
+                          sakitIds: {{ Js::from($jenisCuti->filter(fn ($jc) => str_contains(strtoupper($jc->kode_cuti . ' ' . $jc->nama_cuti), 'SKT') || str_contains(strtoupper($jc->nama_cuti), 'SAKIT'))->pluck('jenis_cuti_id')->map(fn ($id) => (string) $id)->values()->all()) }},
                           get hari() {
                               if (!this.mulai || !this.selesai) return 0;
                               const diff = Math.round((new Date(this.selesai) - new Date(this.mulai)) / 86400000) + 1;
                               return diff > 0 ? diff : 0;
+                          },
+                          get butuhSuratSakit() {
+                              return this.sakitIds.includes(String(this.jenisId)) && this.hari > 1;
                           }
                       }">
                     @csrf
@@ -41,7 +46,7 @@
                     @endphp
                     <div>
                         <label class="mb-1 block text-xs font-semibold">Jenis cuti</label>
-                        <x-select name="jenis_cuti_id" :selected="old('jenis_cuti_id', $jenisCuti->first()?->jenis_cuti_id)" :options="$jenisOpts" />
+                        <x-select name="jenis_cuti_id" alpineModel="jenisId" :options="$jenisOpts" />
                     </div>
 
                     <div class="grid grid-cols-2 gap-3">
@@ -63,6 +68,16 @@
                     <div>
                         <label class="mb-1 block text-xs font-semibold">Alasan cuti</label>
                         <textarea name="alasan" rows="3" required class="w-full rounded-[10px] border-2 border-[#e5e5e5] p-3 text-sm" placeholder="Tuliskan keperluan cuti">{{ old('alasan') }}</textarea>
+                    </div>
+
+                    <div>
+                        <label class="mb-1 block text-xs font-semibold">
+                            Surat Keterangan Dokter
+                            <span x-show="butuhSuratSakit" class="text-[#b91c1c]">(Wajib untuk sakit &gt; 1 hari)</span>
+                            <span x-show="!butuhSuratSakit" class="text-[#777777]">(Opsional · PDF/JPG/PNG maks 2 MB)</span>
+                        </label>
+                        <input name="lampiran_surat_sakit" type="file" accept=".pdf,.jpg,.jpeg,.png" :required="butuhSuratSakit"
+                               class="block w-full cursor-pointer rounded-[10px] border-2 border-[#e5e5e5] bg-[#f7f7f7] px-3 py-2 text-xs text-[#3c3c3c]">
                     </div>
 
                     <x-button type="submit" variant="yellow" class="w-full">Kirim pengajuan cuti</x-button>
@@ -95,6 +110,9 @@
                                 <p class="font-semibold text-[#3c3c3c]">{{ $p->jenisCuti->nama_cuti }} · <span class="font-mono tabular-nums">{{ $p->jumlah_hari }} hari</span></p>
                                 <p class="font-mono text-[#525252] tabular-nums">{{ $p->tanggal_mulai->format('d/m/Y') }} – {{ $p->tanggal_selesai->format('d/m/Y') }}</p>
                                 <p class="text-[#525252]">{{ $p->alasan }}</p>
+                                @if ($p->lampiran_surat_sakit)
+                                    <a href="{{ route('cuti.lampiran', $p) }}" class="inline-block font-semibold text-[#0369a1] hover:underline">Unduh surat dokter</a>
+                                @endif
                             </div>
                             @if ($user->isHrAdmin() && $p->status_pengajuan === 'MENUNGGU')
                                 <div class="grid grid-cols-2 gap-2 pt-1">
@@ -139,6 +157,9 @@
                                     <td class="py-3 pr-3">
                                         <p class="font-semibold text-[#3c3c3c]">{{ $p->jenisCuti->nama_cuti }}</p>
                                         <p class="text-xs text-[#525252]">{{ $p->alasan }}</p>
+                                        @if ($p->lampiran_surat_sakit)
+                                            <a href="{{ route('cuti.lampiran', $p) }}" class="mt-0.5 inline-block text-xs font-semibold text-[#0369a1] hover:underline">Unduh surat dokter</a>
+                                        @endif
                                     </td>
                                     <td class="py-3 pr-3 font-mono text-xs tabular-nums">{{ $p->tanggal_mulai->format('d/m/Y') }} – {{ $p->tanggal_selesai->format('d/m/Y') }}</td>
                                     <td class="py-3 pr-3 text-right font-mono font-semibold tabular-nums">{{ $p->jumlah_hari }}</td>

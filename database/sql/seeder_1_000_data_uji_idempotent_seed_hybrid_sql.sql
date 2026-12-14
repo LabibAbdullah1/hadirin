@@ -111,7 +111,8 @@ INSERT INTO master_ter_pph21 (kategori_ter, batas_bawah, batas_atas, tarif_perse
 INSERT INTO master_shift (shift_id, kode_shift, nama_shift, jam_masuk, jam_pulang, lintas_hari, toleransi_masuk_sebelum_menit, batas_scan_masuk_sesudah_menit, tunjangan_shift) VALUES
 (1, 'SHIFT-PAGI',  'Shift Pagi (06:00 - 14:00)',  '06:00:00', '14:00:00', 0, 90, 180, 15000.00),
 (2, 'SHIFT-SORE',  'Shift Sore (14:00 - 22:00)',  '14:00:00', '22:00:00', 0, 90, 180, 20000.00),
-(3, 'SHIFT-MALAM', 'Shift Malam (22:00 - 06:00)', '22:00:00', '06:00:00', 1, 90, 180, 35000.00);
+(3, 'SHIFT-MALAM', 'Shift Malam (22:00 - 06:00)', '22:00:00', '06:00:00', 1, 90, 180, 35000.00),
+(4, 'SHIFT-EKSEKUTIF', 'Shift Kerja Penuh HR & Manajemen (08:00 - 17:00)', '08:00:00', '17:00:00', 0, 120, 240, 0.00);
 
 -- 5. JENIS CUTI & KOMPONEN GAJI
 INSERT INTO jenis_cuti (jenis_cuti_id, kode_cuti, nama_cuti, potong_saldo_tahunan, maks_hari_per_pengajuan, dibayar_penuh) VALUES
@@ -121,14 +122,15 @@ INSERT INTO jenis_cuti (jenis_cuti_id, kode_cuti, nama_cuti, potong_saldo_tahuna
 
 INSERT INTO komponen_gaji (komponen_id, kode_komponen, nama_komponen, jenis, sifat, kena_pph21) VALUES
 (1, 'GAPOK', 'Gaji Pokok Bulanan', 'PENDAPATAN', 'TETAP', 1),
-(2, 'TUNJ_JAB', 'Tunjangan Jabatan & Shift', 'PENDAPATAN', 'VARIABEL_OTOMATIS', 1),
+(2, 'TUNJ_JAB', 'Tunjangan Jabatan', 'PENDAPATAN', 'TETAP', 1),
 (3, 'LEMBUR', 'Upah Lembur Terhitung', 'PENDAPATAN', 'VARIABEL_OTOMATIS', 1),
 (4, 'POT_ABSEN', 'Potongan Alpha & Keterlambatan', 'POTONGAN', 'VARIABEL_OTOMATIS', 0),
 (5, 'POT_BPJS', 'Iuran JHT & BPJS Karyawan (2%)', 'POTONGAN', 'TETAP', 0),
 (6, 'PPH21', 'Pajak Penghasilan PPh 21 Bulanan', 'POTONGAN', 'VARIABEL_OTOMATIS', 0),
 (7, 'POT_JHT', 'Iuran JHT Karyawan (2%)', 'POTONGAN', 'TETAP', 0),
 (8, 'POT_JP', 'Iuran Jaminan Pensiun (1%)', 'POTONGAN', 'TETAP', 0),
-(9, 'POT_BPJS_KES', 'Iuran BPJS Kesehatan (1%)', 'POTONGAN', 'TETAP', 0);
+(9, 'POT_BPJS_KES', 'Iuran BPJS Kesehatan (1%)', 'POTONGAN', 'TETAP', 0),
+(10, 'TUNJ_SHIFT', 'Tunjangan Shift Kehadiran', 'PENDAPATAN', 'VARIABEL_OTOMATIS', 1);
 
 -- 6. GENERATOR 1.000 DATA UJI REALISTIS & MERATA (40 KARYAWAN x 25 HARI)
 DELIMITER $$

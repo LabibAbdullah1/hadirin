@@ -38,6 +38,7 @@ CREATE TABLE unit_organisasi (
 -- ============================================================================
 CREATE TABLE jabatan (
     jabatan_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    unit_id INT UNSIGNED NULL,
     kode_jabatan VARCHAR(20) NOT NULL,
     nama_jabatan VARCHAR(100) NOT NULL,
     level_jabatan TINYINT UNSIGNED NOT NULL DEFAULT 1,
@@ -49,7 +50,10 @@ CREATE TABLE jabatan (
     CONSTRAINT uq_jabatan_kode UNIQUE (kode_jabatan),
     CONSTRAINT uq_jabatan_nama UNIQUE (nama_jabatan),
     CONSTRAINT chk_jabatan_rentang_gaji CHECK (gaji_min > 0 AND gaji_max >= gaji_min),
-    CONSTRAINT chk_jabatan_tunjangan CHECK (tunjangan_jabatan >= 0)
+    CONSTRAINT chk_jabatan_tunjangan CHECK (tunjangan_jabatan >= 0),
+    CONSTRAINT fk_jabatan_unit FOREIGN KEY (unit_id)
+        REFERENCES unit_organisasi(unit_id)
+        ON DELETE SET NULL ON UPDATE CASCADE
 ) ENGINE=InnoDB;
 
 -- ============================================================================
@@ -258,6 +262,7 @@ CREATE TABLE pengajuan_cuti (
     tanggal_selesai DATE NOT NULL,
     jumlah_hari TINYINT UNSIGNED NOT NULL,
     alasan TEXT NOT NULL,
+    lampiran_surat_sakit VARCHAR(255) NULL,
     status_pengajuan ENUM('MENUNGGU', 'DISETUJUI', 'DITOLAK', 'DIBATALKAN') NOT NULL DEFAULT 'MENUNGGU',
     disetujui_oleh INT UNSIGNED NULL,
     waktu_persetujuan DATETIME NULL,

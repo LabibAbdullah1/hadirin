@@ -3,8 +3,8 @@
         <x-card padding="p-4">
             <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                    <h2 class="text-sm font-bold text-[#3c3c3c]">Peringkat keterlambatan (`RANK() OVER`)</h2>
-                    <p class="text-xs text-[#777777]">Sumber data `vw_rekap_absensi_harian` melalui koneksi `mysql_laporan`.</p>
+                    <h2 class="text-sm font-bold text-[#3c3c3c]">Peringkat Kedisiplinan &amp; Keterlambatan</h2>
+                    <p class="text-xs text-[#777777]">Urutan tingkat kedisiplinan karyawan berdasarkan akumulasi menit keterlambatan per bulan.</p>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
                     <form method="GET" class="flex items-center gap-2">

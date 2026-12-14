@@ -73,4 +73,31 @@ class Karyawan extends Model
     {
         return $this->hasMany(SlipGaji::class, 'karyawan_id', 'karyawan_id');
     }
+
+    public function polaJadwal(): HasMany
+    {
+        return $this->hasMany(PolaJadwalKaryawan::class, 'karyawan_id', 'karyawan_id');
+    }
+
+    public function getMasaKerjaLabelAttribute(): string
+    {
+        if (! $this->tanggal_masuk) {
+            return '-';
+        }
+
+        $akhir = $this->tanggal_keluar ?? now();
+        $diff = $this->tanggal_masuk->diff($akhir);
+
+        if ($diff->y > 0 && $diff->m > 0) {
+            return "{$diff->y} thn {$diff->m} bln";
+        }
+        if ($diff->y > 0) {
+            return "{$diff->y} thn";
+        }
+        if ($diff->m > 0) {
+            return "{$diff->m} bln";
+        }
+
+        return "{$diff->d} hari";
+    }
 }
